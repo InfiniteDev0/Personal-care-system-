@@ -1,0 +1,65 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "title": "products: the catalogue. Size variants (30 ml, 50 ml...) are embedded, each with its own price and stock.",
+    "required": ["name", "slug", "category", "subCategory", "basePrice", "status", "variants", "ratings", "createdAt"],
+    "properties": {
+      "name":        { "bsonType": "string", "minLength": 2, "maxLength": 200 },
+      "slug":        { "bsonType": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+      "tagline":     { "bsonType": "string", "maxLength": 120, "description": "One short line under the name" },
+      "description": { "bsonType": "string" },
+      "category":    { "enum": ["skincare", "haircare", "body-bath", "fragrance", "mens-grooming"] },
+      "subCategory": { "enum": ["cleansers", "serums", "moisturisers", "sun-care", "masks",
+                                "shampoo", "conditioner", "treatments", "styling",
+                                "body-wash", "lotions", "scrubs", "hand-care",
+                                "eau-de-parfum", "body-mists", "home-scents",
+                                "shaving", "beard-care", "face-care"] },
+      "basePrice":   { "bsonType": "decimal", "description": "KES; the lowest variant price (used to sort and filter)" },
+      "discountPercent": { "bsonType": "int", "minimum": 0, "maximum": 90 },
+      "status":      { "enum": ["DRAFT", "LIVE", "SOLD_OUT", "DISCONTINUED"] },
+      "isNew":        { "bsonType": "bool" },
+      "isBestSeller": { "bsonType": "bool" },
+      "skinTypes":   { "bsonType": "array", "description": "Empty = not a skin product",
+                       "items": { "enum": ["dry", "oily", "combination", "sensitive", "normal"] } },
+      "hairTypes":   { "bsonType": "array", "description": "Empty = not a hair product",
+                       "items": { "enum": ["straight", "wavy", "curly", "coily"] } },
+      "concerns":    { "bsonType": "array", "items": { "bsonType": "string" }, "description": "e.g. acne, hydration, frizz" },
+      "keyIngredients": { "bsonType": "array", "items": { "bsonType": "string" } },
+      "flags":       { "bsonType": "array",
+                       "items": { "enum": ["vegan", "cruelty-free", "fragrance-free", "paraben-free", "sulfate-free", "dermatologist-tested"] } },
+      "howToUse":    { "bsonType": "string" },
+      "tags":        { "bsonType": "array", "items": { "bsonType": "string" } },
+      "images":      { "bsonType": "array", "items": { "bsonType": "string" } },
+      "attributes":  { "bsonType": "object", "description": "Specs shown on the product page, e.g. { Texture: 'Lightweight gel', Finish: 'Dewy' }" },
+      "variants": {
+        "bsonType": "array",
+        "minItems": 1,
+        "description": "One per size. Stock and price are per size.",
+        "items": {
+          "bsonType": "object",
+          "required": ["sku", "label", "price", "stock", "isDefault"],
+          "properties": {
+            "sku":       { "bsonType": "string", "pattern": "^DW-[A-Z0-9-]+$" },
+            "label":     { "bsonType": "string", "description": "e.g. 50 ml, 250 g" },
+            "size":      { "bsonType": ["int", "double"], "minimum": 0 },
+            "unit":      { "enum": ["ml", "g"] },
+            "price":     { "bsonType": "decimal" },
+            "stock":     { "bsonType": "int", "minimum": 0 },
+            "isDefault": { "bsonType": "bool" }
+          }
+        }
+      },
+      "ratings": {
+        "bsonType": "object",
+        "required": ["average", "count"],
+        "description": "Summary kept in sync with the reviews collection",
+        "properties": {
+          "average": { "bsonType": ["double", "int"], "minimum": 0, "maximum": 5 },
+          "count":   { "bsonType": "int", "minimum": 0 }
+        }
+      },
+      "createdAt": { "bsonType": "date" },
+      "updatedAt": { "bsonType": "date" }
+    }
+  }
+}

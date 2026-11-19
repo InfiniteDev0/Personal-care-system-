@@ -10,6 +10,9 @@
     "build:web": "pnpm --filter web build",
     "build:api": "cd apps/api && .\\mvnw.cmd -DskipTests package",
     "test:api": "cd apps/api && .\\mvnw.cmd test",
+    "db:setup": "powershell -ExecutionPolicy Bypass -File database\\mysql\\setup.ps1",
+    "db:reset": "powershell -ExecutionPolicy Bypass -File database\\mysql\\reset.ps1",
+    "db:mongo": "mongosh --quiet --file database/mongodb/init.js && mongosh --quiet --file database/mongodb/seed.js",
     "ml:setup": "py -3.14 -m venv ml\\.venv && ml\\.venv\\Scripts\\python -m pip install -r ml\\requirements.txt",
     "ml:test": "cd ml && .venv\\Scripts\\python -m pytest"
   },

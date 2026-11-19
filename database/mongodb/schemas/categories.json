@@ -1,0 +1,27 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "title": "categories: the five departments and their sub-categories",
+    "required": ["name", "slug", "displayOrder", "subCategories"],
+    "properties": {
+      "name":         { "bsonType": "string" },
+      "slug":         { "enum": ["skincare", "haircare", "body-bath", "fragrance", "mens-grooming"] },
+      "description":  { "bsonType": "string" },
+      "image":        { "bsonType": ["string", "null"] },
+      "accent":       { "bsonType": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Soft tint used behind the department tile" },
+      "displayOrder": { "bsonType": "int", "minimum": 0 },
+      "subCategories": {
+        "bsonType": "array",
+        "minItems": 1,
+        "items": {
+          "bsonType": "object",
+          "required": ["slug", "name"],
+          "properties": {
+            "slug": { "bsonType": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+            "name": { "bsonType": "string" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "title": "clickstream_events: every view, search, bag, purchase and recommendation action. Feeds the AI.",
+    "required": ["sessionId", "type", "device", "timestamp"],
+    "properties": {
+      "userId":    { "bsonType": ["int", "long", "null"], "description": "MySQL users.id; null for guests" },
+      "sessionId": { "bsonType": "string" },
+      "type":      { "enum": ["VIEW", "SEARCH", "ADD_TO_CART", "REMOVE_FROM_CART", "WISHLIST", "PURCHASE",
+                               "RECOMMENDATION_VIEW", "RECOMMENDATION_CLICK"] },
+      "productId": { "bsonType": ["objectId", "null"] },
+      "category":  { "bsonType": ["string", "null"] },
+      "query":     { "bsonType": ["string", "null"], "description": "Search text, for SEARCH events" },
+      "orderId":   { "bsonType": ["int", "long", "null"], "description": "MySQL orders.id, for PURCHASE events" },
+      "device":    { "enum": ["DESKTOP", "MOBILE", "TABLET"] },
+      "page":      { "bsonType": "string" },
+      "source":    { "enum": ["home", "product", "cart", null], "description": "Where a recommendation row was shown" },
+      "personal":  { "bsonType": ["bool", "null"], "description": "true = picked by the AI, false = bestseller fallback" },
+      "position":  { "bsonType": ["int", "long", "null"], "description": "Which card in the row was clicked (1 = first)" },
+      "timestamp": { "bsonType": "date" }
+    }
+  }
+}
