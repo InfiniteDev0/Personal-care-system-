@@ -1,0 +1,75 @@
+# Dewlane — Personal Care eCommerce System
+
+## Who I am and how to work with me
+- I'm **Abdimalik Mohammed**, a software engineering student at Aptech (Sem-4). Faculty: **Kenneth Mathiu** (k.mathiu@edulink.ac.ke). Use this exact name on the report and all project docs.
+- eProject: **"Personal Care eCommerce System"** (spec title: *E-Commerce Intelligent Analytics & Personalization Suite*). Start **9 Nov 2026**, due **13 Dec 2026, 11:59 PM**.
+- I am learning as we build. Explain like I'm a kid: short sentences, an analogy for every new idea, then the command or code.
+- Before each step: say in 1–2 lines what it does and why. After each phase: a short recap of what I learned.
+- Ask before anything destructive (deleting folders, force-pushing, rewriting git history, dropping databases).
+- Use **pnpm**, never npm or yarn. Machine: Windows, PowerShell, VS Code.
+
+## The reference project (READ-ONLY)
+`C:\Users\USER\OneDrive\Documents\School studies\Projects\CapstoneProject` (**LuxuryShop**) is a finished project on the same spec. **Never edit it.** Copy its *structure and ideas*: phases, REST API design, security, DB schemas approach, data generator, ML models, docs. Its main differences: it renders pages with Thymeleaf; **we render pages with Next.js**.
+- ⚠️ **Our UI must not look like LuxuryShop.** Improvise a fresh Dewlane design (see `docs/brand.md`).
+
+## What we are building
+**Dewlane**, an invented personal care store. Departments: Skincare, Haircare, Body & Bath, Fragrance, Men's Grooming. Tagline "Care, made personal."
+
+### The restaurant analogy
+| Restaurant | Project |
+|---|---|
+| Dining room + manager's office | `apps/web`: **Next.js** shop (`/`) and admin (`/admin`) → http://localhost:3001 |
+| Kitchen | `apps/api`: **Java Spring Boot** REST API (JWT) → http://localhost:8082 |
+| Receipt book | **MySQL** `dewlane`: users, orders, cart, transactions |
+| Product album | **MongoDB** `dewlane`: products, reviews, clickstream |
+| Smart waiter | `ml/`: **Python FastAPI** recommendations + churn → http://127.0.0.1:8002 |
+
+The browser talks to Next.js; Next.js talks to Java (server side, with the user's JWT); Java talks to Python (`X-API-Key`) and the databases.
+
+## School requirements
+- **Java 17+ Spring Boot**, clean MVC. Python with scikit-learn, pandas, numpy; FastAPI with `/predict-churn` and `/get-recommendations`; models saved as `.pkl`.
+- MySQL for users, credentials, orders, transactions. MongoDB for products, reviews, clickstream.
+- Password hashing (BCrypt), JWT, RBAC (CUSTOMER vs ADMIN).
+- **Customer:** register/login, profile (demographics, tenure, devices, preferred categories), browse by category/price/tags, product detail (specs, stock, ratings), "Recommended For You" carousel, similar items, cart, simulated checkout, order history.
+- **Admin:** dashboard (sales, active users, churn rate, top categories), customer churn risk High/Medium/Low, filter at-risk + send retention discount, inventory management, model metrics (Accuracy, Precision, Recall, ROC-AUC; Precision@K / RMSE).
+- **Deliverables:** source + compiled code, SQL dump + MongoDB schemas, report (ER, use case, sequence diagrams, algorithm rationale, test cases, **User Guide**, **Developer's Guide**), live demo.
+
+## Repo structure
+```
+PersonalCareSystem/
+├── apps/web/   Next.js 16 (App Router, TypeScript, Tailwind 4) → :3001
+├── apps/api/   Spring Boot 4.1, Java 17, package com.dewlane.api → :8082
+├── ml/         Python 3.14 FastAPI + scikit-learn → :8002
+├── database/   MySQL scripts, MongoDB schemas + seeds
+└── docs/       brand.md, diagrams, report material
+```
+
+## The phases
+| # | Phase | Restaurant version |
+|---|---|---|
+| 1 | The building | Monorepo, three servers say hello |
+| 2 | The storage | MySQL + MongoDB: tables, collections, seed catalogue |
+| 3 | The kitchen | Spring Boot: auth (BCrypt + JWT), products, cart, orders, admin endpoints |
+| 4 | The dining room | Next.js shop + admin pages wired to the API |
+| 5 | Practice guests | Generate fake customers, orders, clicks |
+| 6 | The smart waiter | Python churn model + recommender, FastAPI |
+| 7 | Waiter meets kitchen | Java calls Python; recs in shop, churn + metrics in admin |
+| 8 | Opening night | Demo test, DB export, report, user + developer guides, submit |
+
+## Current status
+- [x] Phase 1 — The building (done 2026-11-19)
+- [ ] Phase 2 — The storage ← **next**
+
+## Build notes
+- **Ports:** web 3001, API 8082, ML 8002 (LuxuryShop uses 8080/8000; port 3000 is taken on this machine).
+- **Run:** `pnpm install`, `pnpm ml:setup` once; then `pnpm dev` (all three). `pnpm dev:web|dev:api|dev:ml` alone. Tests: `pnpm test:api`, `pnpm ml:test`.
+- **Next.js 16** has breaking changes: read `apps/web/node_modules/next/dist/docs/` before writing Next code. `cacheComponents` is on: wrap live-data components in `<Suspense>` (or `"use cache"`).
+- **Spring Boot 4.1:** MongoDB properties are `spring.mongodb.*`; MockMvc is in `org.springframework.boot.webmvc.test.autoconfigure`.
+- Secrets live in the root `.env` (git-ignored); Spring imports it via `spring.config.import`.
+- Databases share the machine's MySQL 9.3 (`MySQL93`, `mysql.exe` at `C:\Program Files\MySQL\MySQL Server 9.3\bin`) and MongoDB 8 (`mongosh` at `%LOCALAPPDATA%\Programs\mongosh\mongosh.exe`) with LuxuryShop, but use **their own** databases `dewlane` and user `dewlane_app`. Never touch the `luxuryshop` databases.
+- Money: MySQL `DECIMAL(10,2)`, Mongo `Decimal128`, Java `BigDecimal`.
+
+## Rules
+- Never commit `.env`, secrets, `node_modules`, `.next`, `target/`, `.venv`, `uploads/`, `*.pkl`.
+- Small commits: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`.
+- Skip anything not needed for the spec or demo (real payments, emails, mobile app).

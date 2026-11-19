@@ -1,0 +1,17 @@
+# Python packages for the ml/ folder.
+# Install into the project's own virtual environment (or run: pnpm ml:setup):
+#   py -3.14 -m venv ml\.venv
+#   ml\.venv\Scripts\python -m pip install -r ml\requirements.txt
+
+# --- Phase 1: the front door ----------------------------------------------------
+fastapi>=0.115           # the web framework for our REST endpoints
+uvicorn>=0.34            # the server that runs FastAPI
+python-dotenv>=1.1       # reads the root .env
+pytest>=8.3              # tests
+httpx>=0.28              # FastAPI's test client
+
+# --- Phase 5: practice data generator (added then) -------------------------------
+# faker, numpy, pandas, pymysql, pymongo, bcrypt
+
+# --- Phase 6: the smart waiter (added then) --------------------------------------
+# scikit-learn, joblib, matplotlib, jupyterlab, ipykernel

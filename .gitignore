@@ -1,0 +1,34 @@
+# JavaScript
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Java
+target/
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Trained models are rebuilt with pnpm ml:train; only their scorecard is committed
+ml/models/*.pkl
+# Generated practice data; regenerate with pnpm data:generate
+ml/data/
+
+# Uploaded product photos (the admin adds these; they are not part of the code)
+uploads/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/

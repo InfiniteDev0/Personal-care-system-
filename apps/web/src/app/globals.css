@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Dewlane brand colours (docs/brand.md) */
+:root {
+  --ivory: #faf7f2;
+  --ink: #1f2421;
+  --sage: #6f8f78;
+  --sage-deep: #3f5a48;
+  --clay: #c98a76;
+  --mist: #e8ece6;
+  --stone: #8a8f88;
+}
+
+@theme inline {
+  --color-ivory: var(--ivory);
+  --color-ink: var(--ink);
+  --color-sage: var(--sage);
+  --color-sage-deep: var(--sage-deep);
+  --color-clay: var(--clay);
+  --color-mist: var(--mist);
+  --color-stone: var(--stone);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans-body);
+}
+
+body {
+  background: var(--ivory);
+  color: var(--ink);
+  font-family: var(--font-sans-body), system-ui, sans-serif;
+}

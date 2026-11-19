@@ -1,0 +1,9 @@
+# One pnpm "house" with one JavaScript app inside: the Next.js site (shop + admin).
+# The Java API (apps/api) and Python AI (ml/) have their own tools (Maven, pip).
+packages:
+  - apps/web
+
+# Packages whose install scripts we don't need (they ship prebuilt binaries)
+allowBuilds:
+  sharp: false
+  unrs-resolver: false

@@ -1,0 +1,20 @@
+{
+  "name": "dewlane-personal-care",
+  "private": true,
+  "description": "Dewlane: Personal Care eCommerce System (E-Commerce Intelligent Analytics & Personalization Suite)",
+  "scripts": {
+    "dev": "concurrently -k -n web,api,ml -c magenta,yellow,cyan \"pnpm dev:web\" \"pnpm dev:api\" \"pnpm dev:ml\"",
+    "dev:web": "pnpm --filter web dev --port 3001",
+    "dev:api": "cd apps/api && .\\mvnw.cmd spring-boot:run",
+    "dev:ml": "cd ml && .venv\\Scripts\\python -m uvicorn api.main:app --host 127.0.0.1 --port 8002 --reload --reload-dir api --reload-dir src",
+    "build:web": "pnpm --filter web build",
+    "build:api": "cd apps/api && .\\mvnw.cmd -DskipTests package",
+    "test:api": "cd apps/api && .\\mvnw.cmd test",
+    "ml:setup": "py -3.14 -m venv ml\\.venv && ml\\.venv\\Scripts\\python -m pip install -r ml\\requirements.txt",
+    "ml:test": "cd ml && .venv\\Scripts\\python -m pytest"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  },
+  "packageManager": "pnpm@11.10.0"
+}
