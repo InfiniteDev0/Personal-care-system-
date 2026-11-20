@@ -59,7 +59,8 @@ PersonalCareSystem/
 ## Current status
 - [x] Phase 1 — The building (done 2026-11-19)
 - [x] Phase 2 — The storage (done 2026-11-20)
-- [ ] Phase 3 — The kitchen ← **next**
+- [x] Phase 3 — The kitchen (done 2026-11-20)
+- [ ] Phase 4 — The dining room ← **next**
 
 ## Build notes
 - **Ports:** web 3001, API 8082, ML 8002 (LuxuryShop uses 8080/8000; port 3000 is taken on this machine).
@@ -75,6 +76,16 @@ PersonalCareSystem/
   - Products: fixed `_id` `6760d1000000000000000` + code (1xx skincare, 2xx haircare, 3xx body-bath, 4xx fragrance, 5xx mens-grooming). Variants are **sizes**, each with its own `price` + `stock`; `basePrice` = lowest variant price (keep in sync). SKU `DW-<DEPT>-<code>-<size><UNIT>`, e.g. `DW-SKN-103-30ML`. Fields: skinTypes, hairTypes, concerns, keyIngredients, flags, howToUse, attributes, tagline.
   - Bag and order lines are per SKU (no separate size column); `order_items` snapshots name, category, `variant_label`, price.
   - Order numbers `DW-2026-000001`; offer codes `CARE-XXXXXXXX`.
+
+- **The kitchen (Phase 3):** every endpoint and design decision is in `apps/api/README.md`; Swagger at http://localhost:8082/swagger-ui.html.
+  - **One stateless JWT door** (`security/SecurityConfig`): guests may browse `/api/store/**`, register/login, `POST /api/events`; `/api/admin/**` = ADMIN; the rest needs a login. No sessions/CSRF on the API. Principal = `AuthUser(id, email, role)` via `@AuthenticationPrincipal`.
+  - **Next.js must:** keep the JWT in an http-only cookie and call the API **server side** with `Authorization: Bearer`; forward `User-Agent`, a stable `X-Device-Id` cookie (login/register) and `X-Session-Id` (bag/wishlist/checkout clicks); log VIEW/SEARCH/RECOMMENDATION_* via `POST /api/events`.
+  - Errors are always `{ error, message, status }` (`GlobalExceptionHandler`). Don't put `@Validated` on controllers.
+  - Pricing (`service/Pricing`): per-size price − product discount; free delivery from KES 3,000, else KES 250.
+  - Checkout = Mongo atomic stock `$inc` per SKU → MySQL `OrderWriter` `@Transactional` → release stock if MySQL fails. Admin cancel/refund returns stock after commit. COD payment stays PENDING until DELIVERED. M-Pesa stores only a masked phone.
+  - Visible products = LIVE + SOLD_OUT; buyable = LIVE. New admin products start DRAFT. `/similar` is a same-type fallback until Phase 7.
+  - Tests (`pnpm test:api`, 8 tests) use the real local DBs and clean up by tag `test-mockmvc`. After manual API checks, remove any test devices/orders/clicks and restore stock.
+  - For my own manual checks, run the jar from `apps/api` (`java -jar target/api-0.0.1-SNAPSHOT.jar`) and stop it with `taskkill /PID <pid> /T /F`.
 
 ## Rules
 - Never commit `.env`, secrets, `node_modules`, `.next`, `target/`, `.venv`, `uploads/`, `*.pkl`.
