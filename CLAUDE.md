@@ -58,7 +58,8 @@ PersonalCareSystem/
 
 ## Current status
 - [x] Phase 1 — The building (done 2026-11-19)
-- [ ] Phase 2 — The storage ← **next**
+- [x] Phase 2 — The storage (done 2026-11-20)
+- [ ] Phase 3 — The kitchen ← **next**
 
 ## Build notes
 - **Ports:** web 3001, API 8082, ML 8002 (LuxuryShop uses 8080/8000; port 3000 is taken on this machine).
@@ -67,7 +68,13 @@ PersonalCareSystem/
 - **Spring Boot 4.1:** MongoDB properties are `spring.mongodb.*`; MockMvc is in `org.springframework.boot.webmvc.test.autoconfigure`.
 - Secrets live in the root `.env` (git-ignored); Spring imports it via `spring.config.import`.
 - Databases share the machine's MySQL 9.3 (`MySQL93`, `mysql.exe` at `C:\Program Files\MySQL\MySQL Server 9.3\bin`) and MongoDB 8 (`mongosh` at `%LOCALAPPDATA%\Programs\mongosh\mongosh.exe`) with LuxuryShop, but use **their own** databases `dewlane` and user `dewlane_app`. Never touch the `luxuryshop` databases.
-- Money: MySQL `DECIMAL(10,2)`, Mongo `Decimal128`, Java `BigDecimal`.
+- Money: MySQL `DECIMAL(10,2)`, Mongo `Decimal128`, Java `BigDecimal`. Currency **KES**; payments MPESA | CARD | CASH_ON_DELIVERY.
+- **Databases (Phase 2):** see `database/README.md` and `docs/diagrams/er-diagram.md`. `pnpm db:setup` (once, root password, done 2026-11-20), `pnpm db:reset` (12 MySQL tables + 3 demo users), `pnpm db:mongo` (validators, indexes, 5 departments, 26 products, 7 reviews, 12 clicks). Both scripts wipe and refill; the Mongo ones refuse any DB name other than `dewlane`.
+  - Users: 1 admin, 2 Wanjiru (combination skin, curly), 3 Aisha (dry, coily), `@dewlane.local`, BCrypt `$2a$10$`; plain passwords in `database/README.md`. No sample orders.
+  - Users carry a personal care profile: `skin_type`, `hair_type`, `concerns` JSON, `preferred_categories` JSON.
+  - Products: fixed `_id` `6760d1000000000000000` + code (1xx skincare, 2xx haircare, 3xx body-bath, 4xx fragrance, 5xx mens-grooming). Variants are **sizes**, each with its own `price` + `stock`; `basePrice` = lowest variant price (keep in sync). SKU `DW-<DEPT>-<code>-<size><UNIT>`, e.g. `DW-SKN-103-30ML`. Fields: skinTypes, hairTypes, concerns, keyIngredients, flags, howToUse, attributes, tagline.
+  - Bag and order lines are per SKU (no separate size column); `order_items` snapshots name, category, `variant_label`, price.
+  - Order numbers `DW-2026-000001`; offer codes `CARE-XXXXXXXX`.
 
 ## Rules
 - Never commit `.env`, secrets, `node_modules`, `.next`, `target/`, `.venv`, `uploads/`, `*.pkl`.
