@@ -1,24 +1,35 @@
 @import "tailwindcss";
 
-/* Dewlane brand colours (docs/brand.md) */
+/* =============================================================================
+   Dewlane design tokens (docs/brand.md). Calm, botanical, spa-like.
+   NOT LuxuryShop: no black navbar, no crimson, no Bebas Neue.
+   ============================================================================= */
 :root {
   --ivory: #faf7f2;
+  --cream: #f3eee6;
   --ink: #1f2421;
   --sage: #6f8f78;
   --sage-deep: #3f5a48;
+  --sage-soft: #e4ebe3;
   --clay: #c98a76;
+  --clay-soft: #f4e3dc;
   --mist: #e8ece6;
-  --stone: #8a8f88;
+  --stone: #6f756e;
+  --line: #e6e1d8;
 }
 
 @theme inline {
   --color-ivory: var(--ivory);
+  --color-cream: var(--cream);
   --color-ink: var(--ink);
   --color-sage: var(--sage);
   --color-sage-deep: var(--sage-deep);
+  --color-sage-soft: var(--sage-soft);
   --color-clay: var(--clay);
+  --color-clay-soft: var(--clay-soft);
   --color-mist: var(--mist);
   --color-stone: var(--stone);
+  --color-line: var(--line);
   --font-display: var(--font-display);
   --font-sans: var(--font-sans-body);
 }
@@ -27,4 +38,83 @@ body {
   background: var(--ivory);
   color: var(--ink);
   font-family: var(--font-sans-body), system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--sage-soft);
+}
+
+/* ---- reusable pieces --------------------------------------------------------- */
+@utility wrap {
+  @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition
+    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-sage-deep text-ivory hover:bg-ink;
+}
+@utility btn-soft {
+  @apply btn bg-sage-soft text-sage-deep hover:bg-mist;
+}
+@utility btn-ghost {
+  @apply btn border border-line bg-white text-ink hover:border-sage;
+}
+@utility btn-danger {
+  @apply btn bg-clay-soft text-[#8a3f2c] hover:bg-clay hover:text-white;
+}
+@utility field {
+  @apply block w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-stone/70
+    focus:border-sage focus:ring-2 focus:ring-sage-soft focus:outline-none;
+}
+@utility field-label {
+  @apply mb-1.5 block text-xs font-semibold tracking-wide text-stone uppercase;
+}
+@utility card {
+  @apply rounded-2xl bg-white shadow-[0_1px_2px_rgba(31,36,33,0.04),0_4px_16px_rgba(31,36,33,0.04)];
+}
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full bg-mist px-2.5 py-1 text-xs font-medium text-sage-deep;
+}
+@utility eyebrow {
+  @apply text-[11px] font-semibold tracking-[0.25em] text-stone uppercase;
+}
+@utility heading {
+  @apply font-display tracking-tight text-ink;
+}
+
+/* Choice pills built from a hidden checkbox/radio + label */
+.pill input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.pill span {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: white;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.pill input:checked + span {
+  background: var(--sage-deep);
+  border-color: var(--sage-deep);
+  color: var(--ivory);
+}
+.pill input:focus-visible + span {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+.scroll-row {
+  scrollbar-width: thin;
+  scroll-snap-type: x mandatory;
+}
+.scroll-row > * {
+  scroll-snap-align: start;
 }
