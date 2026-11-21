@@ -160,7 +160,8 @@ class ApiFlowTests {
         mvc.perform(patch("/api/admin/orders/" + createdOrderId + "/status").header("Authorization", "Bearer " + admin)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CANCELLED\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CANCELLED"));
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.payment.status").value("REFUNDED"));
         stockTaken = false;
         assertThat(serumStock()).as("stock after cancelling").isEqualTo(before);
 

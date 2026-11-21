@@ -73,6 +73,11 @@ public class AdminOrderService {
         var payment = payments.findFirstByOrderIdOrderByIdDesc(id).orElse(null);
         if (payment != null) {
             if (to == OrderStatus.REFUNDED) payment.setStatus(PaymentStatus.REFUNDED);
+            if (to == OrderStatus.CANCELLED) {
+                // Money already taken goes back; money never collected (COD) simply never happens
+                if (payment.getStatus() == PaymentStatus.SUCCEEDED) payment.setStatus(PaymentStatus.REFUNDED);
+                else if (payment.getStatus() == PaymentStatus.PENDING) payment.setStatus(PaymentStatus.FAILED);
+            }
             if (to == OrderStatus.DELIVERED && payment.getMethod() == PaymentMethod.CASH_ON_DELIVERY
                     && payment.getStatus() == PaymentStatus.PENDING) {
                 payment.setStatus(PaymentStatus.SUCCEEDED); // the courier collected the cash
