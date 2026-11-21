@@ -60,12 +60,13 @@ PersonalCareSystem/
 - [x] Phase 1 — The building (done 2026-11-19)
 - [x] Phase 2 — The storage (done 2026-11-20)
 - [x] Phase 3 — The kitchen (done 2026-11-20)
-- [ ] Phase 4 — The dining room ← **next**
+- [x] Phase 4 — The dining room (done 2026-11-21)
+- [ ] Phase 5 — Practice guests ← **next**
 
 ## Build notes
 - **Ports:** web 3001, API 8082, ML 8002 (LuxuryShop uses 8080/8000; port 3000 is taken on this machine).
 - **Run:** `pnpm install`, `pnpm ml:setup` once; then `pnpm dev` (all three). `pnpm dev:web|dev:api|dev:ml` alone. Tests: `pnpm test:api`, `pnpm ml:test`.
-- **Next.js 16** has breaking changes: read `apps/web/node_modules/next/dist/docs/` before writing Next code. `cacheComponents` is on: wrap live-data components in `<Suspense>` (or `"use cache"`).
+- **Next.js 16** has breaking changes: read `apps/web/node_modules/next/dist/docs/` before writing Next code. `cacheComponents` is **off** (every page is per-user and live, so the classic dynamic model is simpler).
 - **Spring Boot 4.1:** MongoDB properties are `spring.mongodb.*`; MockMvc is in `org.springframework.boot.webmvc.test.autoconfigure`.
 - Secrets live in the root `.env` (git-ignored); Spring imports it via `spring.config.import`.
 - Databases share the machine's MySQL 9.3 (`MySQL93`, `mysql.exe` at `C:\Program Files\MySQL\MySQL Server 9.3\bin`) and MongoDB 8 (`mongosh` at `%LOCALAPPDATA%\Programs\mongosh\mongosh.exe`) with LuxuryShop, but use **their own** databases `dewlane` and user `dewlane_app`. Never touch the `luxuryshop` databases.
@@ -86,6 +87,13 @@ PersonalCareSystem/
   - Visible products = LIVE + SOLD_OUT; buyable = LIVE. New admin products start DRAFT. `/similar` is a same-type fallback until Phase 7.
   - Tests (`pnpm test:api`, 8 tests) use the real local DBs and clean up by tag `test-mockmvc`. After manual API checks, remove any test devices/orders/clicks and restore stock.
   - For my own manual checks, run the jar from `apps/api` (`java -jar target/api-0.0.1-SNAPSHOT.jar`) and stop it with `taskkill /PID <pid> /T /F`.
+- **The dining room (Phase 4):** `apps/web` = shop under `src/app/(shop)/`, admin under `src/app/admin/` (`login` + `(panel)/` guarded by `requireAdmin`).
+  - **Only the server talks to Java:** `lib/api.ts` (`api()`/`tryApi()`, `as: "shop" | "admin" | "guest"`, `server-only`). `API_URL` defaults to `http://127.0.0.1:8082`.
+  - **Two separate logins:** http-only cookies `dw_token` (shop) and `dw_admin` (admin); `adminLogin` rejects non-admins. `src/proxy.ts` (Next 16's middleware) redirects guests from `/account`, `/bag`, `/checkout`, `/orders`, `/wishlist`, `/admin*`, and sets `dw_device` (1 year) + `dw_sid` (30 min), forwarded as `X-Device-Id` / `X-Session-Id`.
+  - **Buttons = Server Actions** in `lib/actions/{auth,shop,admin}.ts` (`useActionState`, `useOptimistic` heart, `refresh()`), toasts via `sonner`. Filters are URL-driven (`next/form` GET).
+  - **Look:** tokens + `@utility` classes in `app/globals.css` (ivory/sage/clay, Fraunces + Manrope); `docs/brand.md`. Product pictures are SVG bottles/jars/tubes from `components/shop/ProductArt` (shape by sub-category, tint by department). Header = two rows on desktop (search · wordmark · icons, then department strip). Charts follow the dataviz skill (bar colour `#3f8a5c`, "Show as table").
+  - Cancelling a paid order marks the payment REFUNDED; cancelling an unpaid COD order marks it FAILED.
+  - **Checking it end to end:** build (`pnpm build:web`, `pnpm build:api`), start the jar + `pnpm start --port 3001` in `apps/web`, drive headless Edge over CDP (login → add to bag → M-Pesa checkout → admin cancel), then delete test orders/devices/web clicks and reset `AUTO_INCREMENT` so the demo starts at `DW-2026-000001`.
 
 ## Rules
 - Never commit `.env`, secrets, `node_modules`, `.next`, `target/`, `.venv`, `uploads/`, `*.pkl`.
