@@ -15,6 +15,25 @@ import type { ProductDetail, ProductSummary, Review } from "@/lib/types";
 
 type Props = { params: Promise<{ slug: string }> };
 
+/** How many reviews show before "Show all" (popular products have 50+). */
+const FIRST_REVIEWS = 6;
+
+function ReviewCard({ r }: { r: Review }) {
+  return (
+    <article className="card p-5">
+      <div className="flex items-center justify-between gap-3">
+        <Stars value={r.rating} />
+        <span className="text-xs text-stone">{shortDate(r.createdAt)}</span>
+      </div>
+      {r.title && <h3 className="mt-2 font-semibold">{r.title}</h3>}
+      {r.comment && <p className="mt-1 text-sm leading-relaxed text-ink/80">{r.comment}</p>}
+      <p className="mt-3 text-xs text-stone">
+        {r.userName}{r.skinType && ` · ${label(r.skinType)} skin`}{r.verifiedPurchase && " · Verified purchase"}
+      </p>
+    </article>
+  );
+}
+
 async function load(slug: string) {
   try {
     return await api<ProductDetail>(`/store/products/${encodeURIComponent(slug)}`, { as: "guest" });
@@ -38,6 +57,7 @@ export default async function ProductPage({ params }: Props) {
     tryApi<ProductSummary[]>(`/store/products/${p.id}/similar`, { as: "guest", query: { k: 4 } }),
     savedIds(),
   ]);
+  const allReviews = reviews ?? [];
   const goodFor = [...p.skinTypes.map((s) => `${label(s)} skin`), ...p.hairTypes.map((h) => `${label(h)} hair`)];
   const lowest = Math.min(...p.variants.map((v) => v.finalPrice));
 
@@ -139,6 +159,22 @@ export default async function ProductPage({ params }: Props) {
           <p className="eyebrow">Reviews</p>
           <h2 className="heading mt-1 text-3xl">What people say</h2>
           {p.reviewCount > 0 && <div className="mt-3 flex items-center gap-3"><span className="heading text-4xl">{p.rating.toFixed(1)}</span><Stars value={p.rating} count={p.reviewCount} /></div>}
+          {allReviews.length > 1 && (
+            <ul className="mt-5 max-w-xs space-y-1.5" aria-label="How the stars are spread">
+              {[5, 4, 3, 2, 1].map((star) => {
+                const n = allReviews.filter((r) => r.rating === star).length;
+                return (
+                  <li key={star} className="flex items-center gap-3 text-xs text-stone">
+                    <span className="w-6 shrink-0">{star}★</span>
+                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line/70">
+                      <span className="block h-full rounded-full bg-clay" style={{ width: `${(100 * n) / allReviews.length}%` }} />
+                    </span>
+                    <span className="w-6 shrink-0 text-right tabular-nums">{n}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           <div className="mt-6">
             {user ? <ReviewForm productId={p.id} /> : (
               <p className="text-sm text-stone"><Link href={`/login?next=/products/${p.slug}`} className="font-semibold text-sage-deep underline">Sign in</Link> to write a review.</p>
@@ -146,20 +182,19 @@ export default async function ProductPage({ params }: Props) {
           </div>
         </div>
         <div className="space-y-4">
-          {(reviews ?? []).length === 0 && <p className="card p-6 text-sm text-stone">Be the first to review {p.name}.</p>}
-          {(reviews ?? []).map((r) => (
-            <article key={r.id} className="card p-5">
-              <div className="flex items-center justify-between gap-3">
-                <Stars value={r.rating} />
-                <span className="text-xs text-stone">{shortDate(r.createdAt)}</span>
+          {allReviews.length === 0 && <p className="card p-6 text-sm text-stone">Be the first to review {p.name}.</p>}
+          {allReviews.slice(0, FIRST_REVIEWS).map((r) => <ReviewCard key={r.id} r={r} />)}
+          {allReviews.length > FIRST_REVIEWS && (
+            // The rest stay folded away until asked for (no JavaScript needed)
+            <details className="group">
+              <summary className="btn-ghost w-full cursor-pointer list-none justify-center group-open:hidden">
+                Show all {allReviews.length} reviews
+              </summary>
+              <div className="space-y-4">
+                {allReviews.slice(FIRST_REVIEWS).map((r) => <ReviewCard key={r.id} r={r} />)}
               </div>
-              {r.title && <h3 className="mt-2 font-semibold">{r.title}</h3>}
-              {r.comment && <p className="mt-1 text-sm leading-relaxed text-ink/80">{r.comment}</p>}
-              <p className="mt-3 text-xs text-stone">
-                {r.userName}{r.skinType && ` · ${label(r.skinType)} skin`}{r.verifiedPurchase && " · Verified purchase"}
-              </p>
-            </article>
-          ))}
+            </details>
+          )}
         </div>
       </section>
 
