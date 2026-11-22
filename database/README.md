@@ -36,7 +36,7 @@ Only BCrypt hashes are stored in the database.
 
 ```
 mysql/schema.sql        12 tables (drops and recreates them)
-mysql/seed.sql          3 users, devices, wishlist and bag rows (no sample orders)
+mysql/seed.sql          3 users, devices, wishlist and bag rows (orders come from pnpm data:generate)
 mysql/setup.ps1         creates the database and the app user (root, once)
 mysql/reset.ps1         runs schema.sql + seed.sql as the app user
 mysql/migrate.ps1       applies one file from mysql/migrations/ without losing data
@@ -69,3 +69,19 @@ mongodb/seed.js         departments, products, reviews, clickstream
 
 6 are marked **New**, 8 are **Best Sellers**. Every product lists skin/hair types, concerns, key
 ingredients and flags (vegan, fragrance-free…), which the search, filters and recommender use.
+
+## Practice data (Phase 5)
+
+`pnpm data:generate` adds a year of believable shop history on top of the seed; `pnpm data:wipe` removes it.
+It never touches the demo users, the products or real sign-ups. Details: [`ml/README.md`](../ml/README.md).
+
+| Where | What it adds (about) |
+|---|---|
+| MySQL `users`, `user_devices` | 500 customers (ids 1001+, `@example.com/.org/.net`), 800 devices |
+| MySQL `orders`, `order_items`, `payments` | 3,500 orders, 5,500 lines, one payment each |
+| MySQL `wishlist_items`, `cart_items` | 1,600 saved products, ~100 open bags |
+| MongoDB `clickstream_events` | 65,000 clicks (`sessionId` starts with `gen-`) |
+| MongoDB `reviews` | 700 verified-purchase reviews (product `ratings` are recalculated) |
+
+Every practice customer can log in with the shared password `GEN_CUSTOMER_PASSWORD` from `.env`.
+Order numbers continue after the practice orders, so a new demo order is e.g. `DW-2026-003589`.

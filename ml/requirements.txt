@@ -10,8 +10,13 @@ python-dotenv>=1.1       # reads the root .env
 pytest>=8.3              # tests
 httpx>=0.28              # FastAPI's test client
 
-# --- Phase 5: practice data generator (added then) -------------------------------
-# faker, numpy, pandas, pymysql, pymongo, bcrypt
+# --- Phase 5: practice data generator ------------------------------------------
+faker>=37.0              # made-up names
+numpy>=2.3               # the dice (random numbers, repeatable with a seed)
+pandas>=2.3              # tables of data
+pymysql>=1.1             # talks to MySQL
+pymongo>=4.13            # talks to MongoDB
+bcrypt>=4.3              # hashes the practice customers' shared password
 
 # --- Phase 6: the smart waiter (added then) --------------------------------------
 # scikit-learn, joblib, matplotlib, jupyterlab, ipykernel
