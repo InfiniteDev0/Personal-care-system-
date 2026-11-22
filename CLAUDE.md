@@ -62,7 +62,8 @@ PersonalCareSystem/
 - [x] Phase 3 — The kitchen (done 2026-11-20)
 - [x] Phase 4 — The dining room (done 2026-11-21)
 - [x] Phase 5 — Practice guests (done 2026-11-22)
-- [ ] Phase 6 — The smart waiter ← **next**
+- [x] Phase 6 — The smart waiter (done 2026-11-22)
+- [ ] Phase 7 — Waiter meets kitchen ← **next**
 
 ## Build notes
 - **Ports:** web 3001, API 8082, ML 8002 (LuxuryShop uses 8080/8000; port 3000 is taken on this machine).
@@ -101,6 +102,12 @@ PersonalCareSystem/
   - Secret personas (segment devoted/enthusiast/deal_seeker/casual, fader + comeback, focus departments) only in `ml/data/generated/personas.csv` (git-ignored). Profile skin/hair/concerns drive `fit()`; bottles run out and loyal customers restock.
   - Churn cut-off = today − 60 days; 25% faders stop before it, 1 in 5 of them come back. Follows the Java money/payment rules; stock is not reduced.
   - Same seed + same `--today` = same data. Re-run it before the demo so the history ends "today".
+- **The smart waiter (Phase 6):** `ml/src` + `ml/api`, explained in `ml/README.md`; numbers and reasons in `docs/algorithm-rationale.md`, churn definition in `docs/churn-definition.md`.
+  - `pnpm ml:train` (both models, ~35 s) -> `ml/models/*.pkl` (git-ignored) + `metrics.json` (committed) + MySQL `model_metrics` rows. Re-run after `pnpm data:generate`, then restart `pnpm dev:ml` or `POST /refresh`.
+  - Churn: 19 features as of cut-off (today − 60 days); Logistic Regression C=0.05 beats the recency rule and Random Forest; HIGH ≥ 0.65, MEDIUM ≥ 0.35; reasons = what-if vs the median customer. Number of orders / total spent / visit trend were dropped (they made the reasons confusing).
+  - Recommender: hybrid of collaborative + content + **profile** (skin/hair/concerns/departments) + popularity, blend picked on a practice window and stored INSIDE the model (`Recommender.blend`); never owned, hidden or sold out.
+  - FastAPI on 8002, `X-API-Key` = `ML_API_KEY`; errors `{error, message, status}`; starts even without models (`/health` explains, endpoints 503). Startup ~16 s (scores everyone); recs ~0.15 s (one MySQL connection per request).
+  - Notebooks `ml/notebooks/01-04`, rebuilt by `build_notebooks.py`; chart colours sage `#3f8a5c` + plum `#8a4fb0` (validated pair).
 
 ## Rules
 - Never commit `.env`, secrets, `node_modules`, `.next`, `target/`, `.venv`, `uploads/`, `*.pkl`.
