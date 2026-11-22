@@ -1,7 +1,9 @@
 # ml/: the smart waiter (Python)
 
-Python 3.14 in `ml/.venv`. Phase 5 adds the **practice-guest generator**; Phase 6 adds the churn model,
-the recommender and their FastAPI endpoints.
+Python 3.14 in `ml/.venv`. Phase 5: the **practice-guest generator**. Phase 6: the **churn model**, the
+**recommender** and the **FastAPI** server the Java API calls. Why each choice, with all the numbers:
+[`docs/algorithm-rationale.md`](../docs/algorithm-rationale.md); the churn definition and leakage rules:
+[`docs/churn-definition.md`](../docs/churn-definition.md).
 
 ## Commands (run from the repo root)
 
@@ -10,10 +12,56 @@ the recommender and their FastAPI endpoints.
 | `pnpm ml:setup` | create `ml\.venv` and install `requirements.txt` |
 | `pnpm data:generate` | wipe the old practice data, then play a fresh year of it (~1.5 min) |
 | `pnpm data:wipe` | remove the practice data only |
-| `pnpm dev:ml` | the API on http://127.0.0.1:8002 (also started by `pnpm dev`) |
-| `pnpm ml:test` | the Python tests (the generator tests need no database) |
+| `pnpm ml:train` | train both models -> `models/churn_model.pkl`, `models/recommender.pkl`, `models/metrics.json` + rows in MySQL `model_metrics` (~35 s) |
+| `pnpm dev:ml` | the API on http://127.0.0.1:8002, docs at `/docs` (also started by `pnpm dev`) |
+| `pnpm ml:test` | all Python tests (database/model tests skip if MySQL, MongoDB or the models are missing) |
+| `pnpm ml:notebook` | the four lesson notebooks in JupyterLab (or open them in VS Code) |
 
-`.env` needs `GEN_CUSTOMER_PASSWORD`: the one shared login password of every practice customer.
+`.env` needs `GEN_CUSTOMER_PASSWORD` (the shared password of every practice customer) and `ML_API_KEY`
+(any long random string; the Java API sends it as `X-API-Key`).
+
+The `.pkl` files are git-ignored (rebuild with `pnpm ml:train`); `metrics.json` is committed.
+After retraining, restart the server or call `POST /refresh`. Order of a fresh setup:
+`pnpm data:generate` -> `pnpm ml:train` -> `pnpm dev:ml`.
+
+## Phase 6: the smart waiter (`src/`, `api/`, `notebooks/`)
+
+| File | Job |
+|---|---|
+| `src/data_loader.py` | MySQL + MongoDB -> pandas DataFrames; live one-customer lookups for the API |
+| `src/features.py` | the 19-number churn card per customer, built "as of" a date (leakage guard) + the labels |
+| `src/evaluate.py` | the scorecards: accuracy, precision, recall, F1, ROC-AUC, precision@k, recall@k |
+| `src/train_churn.py` | baseline rule vs Logistic Regression vs Random Forest; risk levels; the "why?" reasons |
+| `src/recommender.py` | popularity, collaborative, content, profile, and the hybrid blend + shop rules |
+| `src/train_recommender.py` | blend chosen on a practice test, then the time-based exam, then save |
+| `src/train.py` | `pnpm ml:train`: both models + MySQL `model_metrics` |
+| `api/main.py` | the endpoints; `schemas.py` (Pydantic), `store.py` (models in memory), `security.py` (API key) |
+| `notebooks/` | 01 explore · 02 features · 03 churn model · 04 recommender (`build_notebooks.py` rebuilds them) |
+
+### Current scores (seed 42)
+
+| Churn (hidden test, 89 customers) | | Recommendations (last 30 days, 134 customers) | |
+|---|---|---|---|
+| Model | Logistic Regression | Model | Hybrid |
+| Accuracy | 0.72 (rule: 0.54) | Precision@5 | 0.19 (popularity: 0.12) |
+| Precision / Recall | 0.70 / 0.57 | Recall@10 | 0.80 |
+| ROC-AUC | 0.77 (CV 0.79) | Hit rate@10 | 0.89 |
+| Real churn by level | HIGH 78% · MEDIUM 52% · LOW 16% | Cold start hit rate@10 | 0.96 |
+
+### The API
+
+Every endpoint except `/health` needs `X-API-Key: <ML_API_KEY>`. Errors use the Java API's shape:
+`{ "error", "message", "status" }`. If the models are not trained yet the server still starts; `/health`
+says why and the AI endpoints answer 503.
+
+| Endpoint | Body / query | Answer |
+|---|---|---|
+| `GET /health` | | `UP`, models loaded?, data date, customers scored |
+| `POST /predict-churn` | `{"user_ids": [1005]}`, `{}` (everyone with an order) or `{"risk_levels": ["HIGH"]}` | probability, HIGH/MEDIUM/LOW, top 3 reasons, highest risk first |
+| `POST /get-recommendations` | `{"user_id": 1005, "k": 10}` | products with a score and the "because" product, `cold_start`, `source: live` |
+| `GET /similar-items` | `?product_id=6760d1000000000000000104&k=8` | similar products in stock |
+| `GET /model-metrics` | | churn + recommender scorecards for the admin |
+| `POST /refresh` | | reload the models, rescore everyone |
 
 ## Phase 5: practice guests (`data_generation/`)
 
