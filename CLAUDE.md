@@ -61,7 +61,8 @@ PersonalCareSystem/
 - [x] Phase 2 — The storage (done 2026-11-20)
 - [x] Phase 3 — The kitchen (done 2026-11-20)
 - [x] Phase 4 — The dining room (done 2026-11-21)
-- [ ] Phase 5 — Practice guests ← **next**
+- [x] Phase 5 — Practice guests (done 2026-11-22)
+- [ ] Phase 6 — The smart waiter ← **next**
 
 ## Build notes
 - **Ports:** web 3001, API 8082, ML 8002 (LuxuryShop uses 8080/8000; port 3000 is taken on this machine).
@@ -72,7 +73,7 @@ PersonalCareSystem/
 - Databases share the machine's MySQL 9.3 (`MySQL93`, `mysql.exe` at `C:\Program Files\MySQL\MySQL Server 9.3\bin`) and MongoDB 8 (`mongosh` at `%LOCALAPPDATA%\Programs\mongosh\mongosh.exe`) with LuxuryShop, but use **their own** databases `dewlane` and user `dewlane_app`. Never touch the `luxuryshop` databases.
 - Money: MySQL `DECIMAL(10,2)`, Mongo `Decimal128`, Java `BigDecimal`. Currency **KES**; payments MPESA | CARD | CASH_ON_DELIVERY.
 - **Databases (Phase 2):** see `database/README.md` and `docs/diagrams/er-diagram.md`. `pnpm db:setup` (once, root password, done 2026-11-20), `pnpm db:reset` (12 MySQL tables + 3 demo users), `pnpm db:mongo` (validators, indexes, 5 departments, 26 products, 7 reviews, 12 clicks). Both scripts wipe and refill; the Mongo ones refuse any DB name other than `dewlane`.
-  - Users: 1 admin, 2 Wanjiru (combination skin, curly), 3 Aisha (dry, coily), `@dewlane.local`, BCrypt `$2a$10$`; plain passwords in `database/README.md`. No sample orders.
+  - Users: 1 admin, 2 Wanjiru (combination skin, curly), 3 Aisha (dry, coily), `@dewlane.local`, BCrypt `$2a$10$`; plain passwords in `database/README.md`. The seed has no orders; they come from `pnpm data:generate`.
   - Users carry a personal care profile: `skin_type`, `hair_type`, `concerns` JSON, `preferred_categories` JSON.
   - Products: fixed `_id` `6760d1000000000000000` + code (1xx skincare, 2xx haircare, 3xx body-bath, 4xx fragrance, 5xx mens-grooming). Variants are **sizes**, each with its own `price` + `stock`; `basePrice` = lowest variant price (keep in sync). SKU `DW-<DEPT>-<code>-<size><UNIT>`, e.g. `DW-SKN-103-30ML`. Fields: skinTypes, hairTypes, concerns, keyIngredients, flags, howToUse, attributes, tagline.
   - Bag and order lines are per SKU (no separate size column); `order_items` snapshots name, category, `variant_label`, price.
@@ -93,7 +94,13 @@ PersonalCareSystem/
   - **Buttons = Server Actions** in `lib/actions/{auth,shop,admin}.ts` (`useActionState`, `useOptimistic` heart, `refresh()`), toasts via `sonner`. Filters are URL-driven (`next/form` GET).
   - **Look:** tokens + `@utility` classes in `app/globals.css` (ivory/sage/clay, Fraunces + Manrope); `docs/brand.md`. Product pictures are SVG bottles/jars/tubes from `components/shop/ProductArt` (shape by sub-category, tint by department). Header = two rows on desktop (search · wordmark · icons, then department strip). Charts follow the dataviz skill (bar colour `#3f8a5c`, "Show as table").
   - Cancelling a paid order marks the payment REFUNDED; cancelling an unpaid COD order marks it FAILED.
-  - **Checking it end to end:** build (`pnpm build:web`, `pnpm build:api`), start the jar + `pnpm start --port 3001` in `apps/web`, drive headless Edge over CDP (login → add to bag → M-Pesa checkout → admin cancel), then delete test orders/devices/web clicks and reset `AUTO_INCREMENT` so the demo starts at `DW-2026-000001`.
+  - **Checking it end to end:** build (`pnpm build:web`, `pnpm build:api`), start the jar + `pnpm start --port 3001` in `apps/web`, drive headless Edge over CDP (login → add to bag → M-Pesa checkout → admin cancel), then put the data back with `pnpm data:generate` (it wipes + regenerates and resets `AUTO_INCREMENT`); delete any test devices/web clicks of the demo users by hand.
+  - Product page reviews: 6 newest + a `<details>` "Show all N reviews", with a star breakdown.
+- **Practice guests (Phase 5):** `ml/data_generation/`, explained in `ml/README.md`. `pnpm data:generate` (wipe + a year of history, ~1.5 min) / `pnpm data:wipe`.
+  - 500 customers ids 1001+ with `@example.*` emails (wipe needs BOTH), shared password `GEN_CUSTOMER_PASSWORD`; ~3,500 orders, ~65k clicks (`sessionId` `gen-…`), ~700 reviews; refuses any DB not named `dewlane`.
+  - Secret personas (segment devoted/enthusiast/deal_seeker/casual, fader + comeback, focus departments) only in `ml/data/generated/personas.csv` (git-ignored). Profile skin/hair/concerns drive `fit()`; bottles run out and loyal customers restock.
+  - Churn cut-off = today − 60 days; 25% faders stop before it, 1 in 5 of them come back. Follows the Java money/payment rules; stock is not reduced.
+  - Same seed + same `--today` = same data. Re-run it before the demo so the history ends "today".
 
 ## Rules
 - Never commit `.env`, secrets, `node_modules`, `.next`, `target/`, `.venv`, `uploads/`, `*.pkl`.
