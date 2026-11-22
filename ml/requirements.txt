@@ -18,5 +18,11 @@ pymysql>=1.1             # talks to MySQL
 pymongo>=4.13            # talks to MongoDB
 bcrypt>=4.3              # hashes the practice customers' shared password
 
-# --- Phase 6: the smart waiter (added then) --------------------------------------
-# scikit-learn, joblib, matplotlib, jupyterlab, ipykernel
+# --- Phase 6: the smart waiter --------------------------------------------------
+scikit-learn>=1.7        # the models (Logistic Regression, Random Forest) and their scorecards
+joblib>=1.4              # saves trained models as .pkl files
+matplotlib>=3.10         # charts in the lesson notebooks
+jupyterlab>=4.4          # the lesson notebooks (or open them in VS Code)
+ipykernel>=6.29          # lets VS Code / Jupyter run the notebooks with this venv
+nbformat>=5.10           # builds and checks the notebooks
+nbclient>=0.10           # runs the notebooks top to bottom (a test that they still work)
