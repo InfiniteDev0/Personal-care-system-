@@ -4,6 +4,9 @@ Why Dewlane's two AI models work the way they do, with the numbers that justify 
 All numbers come from `ml/models/metrics.json`, written by `pnpm ml:train` on the seed-42 practice data
 (500 customers, 3,588 orders, ~66,000 clicks). The lesson notebooks in `ml/notebooks/` show every step.
 
+> The practice history always ends *today*, so every `pnpm data:generate` shifts these numbers by a few
+> points (the choices stay the same). The tables are refreshed from the final run before submission.
+
 ---
 
 ## 1. Churn prediction

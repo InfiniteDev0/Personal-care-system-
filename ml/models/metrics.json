@@ -1,13 +1,13 @@
 {
   "churn": {
     "version": "churn-v1",
-    "trained_at": "2026-11-22T19:19:10+00:00",
+    "trained_at": "2026-11-23T11:23:07+00:00",
     "model": "logistic_regression",
-    "cutoff": "2026-09-23",
+    "cutoff": "2026-09-24",
     "window_days": 60,
-    "customers": 354,
-    "churn_rate": 0.4124,
-    "test_customers": 89,
+    "customers": 350,
+    "churn_rate": 0.4029,
+    "test_customers": 88,
     "features": [
       "recency_days",
       "avg_order_value",
@@ -34,156 +34,156 @@
       "MEDIUM": 0.35
     },
     "risk_level_churn_rate": {
-      "HIGH": 0.7761,
-      "MEDIUM": 0.5227,
-      "LOW": 0.1613
+      "HIGH": 0.7619,
+      "MEDIUM": 0.5385,
+      "LOW": 0.1465
     },
     "importance": [
       {
-        "feature": "visits_last_30",
-        "label": "Visits in the last 30 days",
-        "importance": 0.1526,
-        "direction": "lowers risk"
-      },
-      {
-        "feature": "visits_prev_30",
-        "label": "Visits in the 30 days before",
-        "importance": 0.1269,
-        "direction": "lowers risk"
-      },
-      {
-        "feature": "days_since_last_visit",
-        "label": "Days since last visit",
-        "importance": 0.1141,
+        "feature": "usual_gap_days",
+        "label": "Usual days between orders",
+        "importance": 0.1177,
         "direction": "raises risk"
       },
       {
         "feature": "views_last_30",
         "label": "Products viewed in the last 30 days",
-        "importance": 0.1027,
+        "importance": 0.1119,
         "direction": "lowers risk"
       },
       {
         "feature": "tenure_days",
         "label": "Days as a customer",
-        "importance": 0.0768,
+        "importance": 0.0947,
         "direction": "raises risk"
       },
       {
-        "feature": "cart_adds",
-        "label": "Products added to bag",
-        "importance": 0.0756,
-        "direction": "raises risk"
-      },
-      {
-        "feature": "avg_order_value",
-        "label": "Average order (KES)",
-        "importance": 0.0751,
+        "feature": "visits_last_30",
+        "label": "Visits in the last 30 days",
+        "importance": 0.0939,
         "direction": "lowers risk"
       },
       {
-        "feature": "device_count",
-        "label": "Devices used",
-        "importance": 0.0548,
+        "feature": "repeat_buy_share",
+        "label": "Share of re-bought products",
+        "importance": 0.0891,
         "direction": "raises risk"
       },
       {
-        "feature": "usual_gap_days",
-        "label": "Usual days between orders",
-        "importance": 0.0397,
+        "feature": "orders_last_30",
+        "label": "Orders in the last 30 days",
+        "importance": 0.0788,
         "direction": "lowers risk"
       },
       {
         "feature": "recency_days",
         "label": "Days since last order",
-        "importance": 0.0388,
+        "importance": 0.0687,
+        "direction": "raises risk"
+      },
+      {
+        "feature": "days_since_last_visit",
+        "label": "Days since last visit",
+        "importance": 0.0564,
+        "direction": "raises risk"
+      },
+      {
+        "feature": "avg_order_value",
+        "label": "Average order (KES)",
+        "importance": 0.0517,
+        "direction": "lowers risk"
+      },
+      {
+        "feature": "departments_bought",
+        "label": "Departments bought from",
+        "importance": 0.0487,
         "direction": "raises risk"
       }
     ],
     "results": {
       "baseline_recency_rule": {
-        "description": "churner if no order for more than 10 days",
+        "description": "churner if no order for more than 15 days",
         "test": {
-          "accuracy": 0.5393,
-          "precision": 0.4714,
-          "recall": 0.8919,
-          "f1": 0.6168,
-          "roc_auc": 0.7282
+          "accuracy": 0.6023,
+          "precision": 0.5,
+          "recall": 0.8857,
+          "f1": 0.6392,
+          "roc_auc": 0.8065
         },
         "confusion_test": {
-          "true_positive": 33,
+          "true_positive": 31,
           "false_negative": 4,
-          "false_positive": 37,
-          "true_negative": 15
+          "false_positive": 31,
+          "true_negative": 22
         }
       },
       "logistic_regression": {
         "cv_mean": {
-          "accuracy": 0.7358,
-          "precision": 0.7159,
-          "recall": 0.5961,
-          "f1": 0.6477,
-          "roc_auc": 0.7864
+          "accuracy": 0.7097,
+          "precision": 0.6633,
+          "recall": 0.574,
+          "f1": 0.6142,
+          "roc_auc": 0.7799
         },
         "cv_std": {
-          "accuracy": 0.0292,
-          "precision": 0.0398,
-          "recall": 0.079,
-          "f1": 0.05,
-          "roc_auc": 0.0476
+          "accuracy": 0.0682,
+          "precision": 0.1005,
+          "recall": 0.0945,
+          "f1": 0.0941,
+          "roc_auc": 0.0887
         },
         "test": {
-          "accuracy": 0.7191,
-          "precision": 0.7,
-          "recall": 0.5676,
-          "f1": 0.6269,
-          "roc_auc": 0.7708
+          "accuracy": 0.7841,
+          "precision": 0.7105,
+          "recall": 0.7714,
+          "f1": 0.7397,
+          "roc_auc": 0.8485
         },
         "confusion_test": {
-          "true_positive": 21,
-          "false_negative": 16,
-          "false_positive": 9,
-          "true_negative": 43
+          "true_positive": 27,
+          "false_negative": 8,
+          "false_positive": 11,
+          "true_negative": 42
         }
       },
       "random_forest": {
         "cv_mean": {
-          "accuracy": 0.7245,
-          "precision": 0.7045,
-          "recall": 0.5779,
-          "f1": 0.6317,
-          "roc_auc": 0.7551
+          "accuracy": 0.7173,
+          "precision": 0.6586,
+          "recall": 0.6307,
+          "f1": 0.6388,
+          "roc_auc": 0.7693
         },
         "cv_std": {
-          "accuracy": 0.0192,
-          "precision": 0.0471,
-          "recall": 0.0602,
-          "f1": 0.0331,
-          "roc_auc": 0.0669
+          "accuracy": 0.0747,
+          "precision": 0.1085,
+          "recall": 0.1349,
+          "f1": 0.1122,
+          "roc_auc": 0.0831
         },
         "test": {
-          "accuracy": 0.7079,
-          "precision": 0.6774,
-          "recall": 0.5676,
-          "f1": 0.6176,
-          "roc_auc": 0.7682
+          "accuracy": 0.7955,
+          "precision": 0.6977,
+          "recall": 0.8571,
+          "f1": 0.7692,
+          "roc_auc": 0.8377
         },
         "confusion_test": {
-          "true_positive": 21,
-          "false_negative": 16,
-          "false_positive": 10,
-          "true_negative": 42
+          "true_positive": 30,
+          "false_negative": 5,
+          "false_positive": 13,
+          "true_negative": 40
         }
       }
     }
   },
   "recommender": {
     "version": "recommender-v1",
-    "trained_at": "2026-11-22T19:19:16+00:00",
+    "trained_at": "2026-11-23T11:23:09+00:00",
     "model": "hybrid",
     "holdout_days": 30,
-    "split": "2026-10-23",
-    "test_customers": 134,
+    "split": "2026-10-24",
+    "test_customers": 141,
     "products": 26,
     "signal_weights": {
       "VIEW": 1.0,
@@ -205,10 +205,10 @@
           "profile": 0.25,
           "popularity": 0.1
         },
-        "precision_at_5": 0.1633,
-        "precision_at_10": 0.1153,
-        "recall_at_10": 0.733,
-        "hit_rate_at_10": 0.7959
+        "precision_at_5": 0.1753,
+        "precision_at_10": 0.1124,
+        "recall_at_10": 0.7759,
+        "hit_rate_at_10": 0.8454
       },
       {
         "blend": {
@@ -217,10 +217,10 @@
           "profile": 0.1,
           "popularity": 0.1
         },
-        "precision_at_5": 0.1469,
-        "precision_at_10": 0.1133,
-        "recall_at_10": 0.7211,
-        "hit_rate_at_10": 0.7857
+        "precision_at_5": 0.1526,
+        "precision_at_10": 0.1072,
+        "recall_at_10": 0.7433,
+        "hit_rate_at_10": 0.8144
       },
       {
         "blend": {
@@ -229,10 +229,10 @@
           "profile": 0.4,
           "popularity": 0.1
         },
-        "precision_at_5": 0.1735,
-        "precision_at_10": 0.1184,
-        "recall_at_10": 0.7568,
-        "hit_rate_at_10": 0.8163
+        "precision_at_5": 0.1773,
+        "precision_at_10": 0.1124,
+        "recall_at_10": 0.7759,
+        "hit_rate_at_10": 0.8454
       },
       {
         "blend": {
@@ -241,10 +241,10 @@
           "profile": 0.3,
           "popularity": 0.1
         },
-        "precision_at_5": 0.1735,
-        "precision_at_10": 0.1143,
-        "recall_at_10": 0.7296,
-        "hit_rate_at_10": 0.7959
+        "precision_at_5": 0.1732,
+        "precision_at_10": 0.1113,
+        "recall_at_10": 0.7739,
+        "hit_rate_at_10": 0.8454
       },
       {
         "blend": {
@@ -253,10 +253,10 @@
           "profile": 0.3,
           "popularity": 0.2
         },
-        "precision_at_5": 0.1531,
-        "precision_at_10": 0.1133,
-        "recall_at_10": 0.7253,
-        "hit_rate_at_10": 0.7959
+        "precision_at_5": 0.1588,
+        "precision_at_10": 0.1134,
+        "recall_at_10": 0.7811,
+        "hit_rate_at_10": 0.8454
       },
       {
         "blend": {
@@ -265,75 +265,75 @@
           "profile": 0.0,
           "popularity": 0.0
         },
-        "precision_at_5": 0.1224,
-        "precision_at_10": 0.1031,
-        "recall_at_10": 0.6701,
-        "hit_rate_at_10": 0.7449
+        "precision_at_5": 0.1526,
+        "precision_at_10": 0.1052,
+        "recall_at_10": 0.733,
+        "hit_rate_at_10": 0.8144
       }
     ],
     "results": {
       "random": {
-        "precision_at_5": 0.0731,
-        "precision_at_10": 0.0784,
-        "recall_at_10": 0.4712,
-        "hit_rate_at_10": 0.5746
+        "precision_at_5": 0.0496,
+        "precision_at_10": 0.0631,
+        "recall_at_10": 0.4401,
+        "hit_rate_at_10": 0.5461
       },
       "popularity": {
-        "precision_at_5": 0.1239,
-        "precision_at_10": 0.1082,
-        "recall_at_10": 0.6699,
-        "hit_rate_at_10": 0.791
+        "precision_at_5": 0.1163,
+        "precision_at_10": 0.0986,
+        "recall_at_10": 0.6637,
+        "hit_rate_at_10": 0.7376
       },
       "collaborative": {
-        "precision_at_5": 0.106,
-        "precision_at_10": 0.0993,
-        "recall_at_10": 0.6207,
-        "hit_rate_at_10": 0.7537
+        "precision_at_5": 0.1078,
+        "precision_at_10": 0.1028,
+        "recall_at_10": 0.7051,
+        "hit_rate_at_10": 0.7801
       },
       "content": {
-        "precision_at_5": 0.1284,
-        "precision_at_10": 0.1067,
-        "recall_at_10": 0.6694,
-        "hit_rate_at_10": 0.806
+        "precision_at_5": 0.122,
+        "precision_at_10": 0.1014,
+        "recall_at_10": 0.7183,
+        "hit_rate_at_10": 0.8014
       },
       "profile": {
-        "precision_at_5": 0.1866,
-        "precision_at_10": 0.1291,
-        "recall_at_10": 0.7679,
-        "hit_rate_at_10": 0.8507
+        "precision_at_5": 0.1674,
+        "precision_at_10": 0.1199,
+        "recall_at_10": 0.8154,
+        "hit_rate_at_10": 0.8652
       },
       "hybrid": {
-        "precision_at_5": 0.1925,
-        "precision_at_10": 0.1313,
-        "recall_at_10": 0.8018,
-        "hit_rate_at_10": 0.8881
+        "precision_at_5": 0.1745,
+        "precision_at_10": 0.122,
+        "recall_at_10": 0.8379,
+        "hit_rate_at_10": 0.8865
       }
     },
-    "cold_start_customers": 24,
+    "cold_start_customers": 33,
     "cold_start_results": {
       "random": {
-        "precision_at_5": 0.075,
-        "precision_at_10": 0.0875,
-        "recall_at_10": 0.4092,
-        "hit_rate_at_10": 0.5833
+        "precision_at_5": 0.0485,
+        "precision_at_10": 0.0636,
+        "recall_at_10": 0.3485,
+        "hit_rate_at_10": 0.5152
       },
       "popularity": {
-        "precision_at_5": 0.1333,
-        "precision_at_10": 0.1375,
-        "recall_at_10": 0.6776,
-        "hit_rate_at_10": 0.8333
+        "precision_at_5": 0.1152,
+        "precision_at_10": 0.097,
+        "recall_at_10": 0.5909,
+        "hit_rate_at_10": 0.7576
       },
       "profile": {
-        "precision_at_5": 0.2333,
-        "precision_at_10": 0.1875,
-        "recall_at_10": 0.8596,
-        "hit_rate_at_10": 0.9167
+        "precision_at_5": 0.1515,
+        "precision_at_10": 0.1152,
+        "recall_at_10": 0.6667,
+        "hit_rate_at_10": 0.7273
       },
       "hybrid": {
-        "precision_at_5": 0.25,
-        "precision_at_10": 0.1833,
-        "recall_at_10": 0.87,
-        "hit_rate_at_10": 0.9583
+        "precision_at_5": 0.1636,
+        "precision_at_10": 0.1121,
+        "recall_at_10": 0.6364,
+        "hit_rate_at_10": 0.697
       }
     }
   }
