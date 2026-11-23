@@ -13,6 +13,8 @@
     "db:setup": "powershell -ExecutionPolicy Bypass -File database\\mysql\\setup.ps1",
     "db:reset": "powershell -ExecutionPolicy Bypass -File database\\mysql\\reset.ps1",
     "db:mongo": "mongosh --quiet --file database/mongodb/init.js && mongosh --quiet --file database/mongodb/seed.js",
+    "db:export": "ml\\.venv\\Scripts\\python database\\export\\export.py",
+    "db:restore": "powershell -ExecutionPolicy Bypass -File database\\export\\restore.ps1",
     "data:generate": "cd ml && .venv\\Scripts\\python -m data_generation.generate",
     "data:wipe": "cd ml && .venv\\Scripts\\python -m data_generation.generate --wipe-only",
     "ml:setup": "py -3.14 -m venv ml\\.venv && ml\\.venv\\Scripts\\python -m pip install -r ml\\requirements.txt",

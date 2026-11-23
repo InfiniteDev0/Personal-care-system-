@@ -1,0 +1,797 @@
+{
+  "categories": {
+    "options": {
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "title": "categories: the five departments and their sub-categories",
+          "required": [
+            "name",
+            "slug",
+            "displayOrder",
+            "subCategories"
+          ],
+          "properties": {
+            "name": {
+              "bsonType": "string"
+            },
+            "slug": {
+              "enum": [
+                "skincare",
+                "haircare",
+                "body-bath",
+                "fragrance",
+                "mens-grooming"
+              ]
+            },
+            "description": {
+              "bsonType": "string"
+            },
+            "image": {
+              "bsonType": [
+                "string",
+                "null"
+              ]
+            },
+            "accent": {
+              "bsonType": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "description": "Soft tint used behind the department tile"
+            },
+            "displayOrder": {
+              "bsonType": "int",
+              "minimum": {
+                "$numberInt": "0"
+              }
+            },
+            "subCategories": {
+              "bsonType": "array",
+              "minItems": {
+                "$numberInt": "1"
+              },
+              "items": {
+                "bsonType": "object",
+                "required": [
+                  "slug",
+                  "name"
+                ],
+                "properties": {
+                  "slug": {
+                    "bsonType": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "name": {
+                    "bsonType": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error"
+    },
+    "indexes": [
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "slug": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "uq_slug",
+        "unique": true
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "displayOrder": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "ix_display_order"
+      }
+    ]
+  },
+  "clickstream_events": {
+    "options": {
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "title": "clickstream_events: every view, search, bag, purchase and recommendation action. Feeds the AI.",
+          "required": [
+            "sessionId",
+            "type",
+            "device",
+            "timestamp"
+          ],
+          "properties": {
+            "userId": {
+              "bsonType": [
+                "int",
+                "long",
+                "null"
+              ],
+              "description": "MySQL users.id; null for guests"
+            },
+            "sessionId": {
+              "bsonType": "string"
+            },
+            "type": {
+              "enum": [
+                "VIEW",
+                "SEARCH",
+                "ADD_TO_CART",
+                "REMOVE_FROM_CART",
+                "WISHLIST",
+                "PURCHASE",
+                "RECOMMENDATION_VIEW",
+                "RECOMMENDATION_CLICK"
+              ]
+            },
+            "productId": {
+              "bsonType": [
+                "objectId",
+                "null"
+              ]
+            },
+            "category": {
+              "bsonType": [
+                "string",
+                "null"
+              ]
+            },
+            "query": {
+              "bsonType": [
+                "string",
+                "null"
+              ],
+              "description": "Search text, for SEARCH events"
+            },
+            "orderId": {
+              "bsonType": [
+                "int",
+                "long",
+                "null"
+              ],
+              "description": "MySQL orders.id, for PURCHASE events"
+            },
+            "device": {
+              "enum": [
+                "DESKTOP",
+                "MOBILE",
+                "TABLET"
+              ]
+            },
+            "page": {
+              "bsonType": "string"
+            },
+            "source": {
+              "enum": [
+                "home",
+                "product",
+                "cart",
+                null
+              ],
+              "description": "Where a recommendation row was shown"
+            },
+            "personal": {
+              "bsonType": [
+                "bool",
+                "null"
+              ],
+              "description": "true = picked by the AI, false = bestseller fallback"
+            },
+            "position": {
+              "bsonType": [
+                "int",
+                "long",
+                "null"
+              ],
+              "description": "Which card in the row was clicked (1 = first)"
+            },
+            "timestamp": {
+              "bsonType": "date"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error"
+    },
+    "indexes": [
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "userId": {
+            "$numberInt": "1"
+          },
+          "timestamp": {
+            "$numberInt": "-1"
+          }
+        },
+        "name": "ix_user_time"
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "productId": {
+            "$numberInt": "1"
+          },
+          "timestamp": {
+            "$numberInt": "-1"
+          }
+        },
+        "name": "ix_product_time"
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "type": {
+            "$numberInt": "1"
+          },
+          "timestamp": {
+            "$numberInt": "-1"
+          }
+        },
+        "name": "ix_type_time"
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "sessionId": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "ix_session"
+      }
+    ]
+  },
+  "products": {
+    "options": {
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "title": "products: the catalogue. Size variants (30 ml, 50 ml...) are embedded, each with its own price and stock.",
+          "required": [
+            "name",
+            "slug",
+            "category",
+            "subCategory",
+            "basePrice",
+            "status",
+            "variants",
+            "ratings",
+            "createdAt"
+          ],
+          "properties": {
+            "name": {
+              "bsonType": "string",
+              "minLength": {
+                "$numberInt": "2"
+              },
+              "maxLength": {
+                "$numberInt": "200"
+              }
+            },
+            "slug": {
+              "bsonType": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "tagline": {
+              "bsonType": "string",
+              "maxLength": {
+                "$numberInt": "120"
+              },
+              "description": "One short line under the name"
+            },
+            "description": {
+              "bsonType": "string"
+            },
+            "category": {
+              "enum": [
+                "skincare",
+                "haircare",
+                "body-bath",
+                "fragrance",
+                "mens-grooming"
+              ]
+            },
+            "subCategory": {
+              "enum": [
+                "cleansers",
+                "serums",
+                "moisturisers",
+                "sun-care",
+                "masks",
+                "shampoo",
+                "conditioner",
+                "treatments",
+                "styling",
+                "body-wash",
+                "lotions",
+                "scrubs",
+                "hand-care",
+                "eau-de-parfum",
+                "body-mists",
+                "home-scents",
+                "shaving",
+                "beard-care",
+                "face-care"
+              ]
+            },
+            "basePrice": {
+              "bsonType": "decimal",
+              "description": "KES; the lowest variant price (used to sort and filter)"
+            },
+            "discountPercent": {
+              "bsonType": "int",
+              "minimum": {
+                "$numberInt": "0"
+              },
+              "maximum": {
+                "$numberInt": "90"
+              }
+            },
+            "status": {
+              "enum": [
+                "DRAFT",
+                "LIVE",
+                "SOLD_OUT",
+                "DISCONTINUED"
+              ]
+            },
+            "isNew": {
+              "bsonType": "bool"
+            },
+            "isBestSeller": {
+              "bsonType": "bool"
+            },
+            "skinTypes": {
+              "bsonType": "array",
+              "description": "Empty = not a skin product",
+              "items": {
+                "enum": [
+                  "dry",
+                  "oily",
+                  "combination",
+                  "sensitive",
+                  "normal"
+                ]
+              }
+            },
+            "hairTypes": {
+              "bsonType": "array",
+              "description": "Empty = not a hair product",
+              "items": {
+                "enum": [
+                  "straight",
+                  "wavy",
+                  "curly",
+                  "coily"
+                ]
+              }
+            },
+            "concerns": {
+              "bsonType": "array",
+              "items": {
+                "bsonType": "string"
+              },
+              "description": "e.g. acne, hydration, frizz"
+            },
+            "keyIngredients": {
+              "bsonType": "array",
+              "items": {
+                "bsonType": "string"
+              }
+            },
+            "flags": {
+              "bsonType": "array",
+              "items": {
+                "enum": [
+                  "vegan",
+                  "cruelty-free",
+                  "fragrance-free",
+                  "paraben-free",
+                  "sulfate-free",
+                  "dermatologist-tested"
+                ]
+              }
+            },
+            "howToUse": {
+              "bsonType": "string"
+            },
+            "tags": {
+              "bsonType": "array",
+              "items": {
+                "bsonType": "string"
+              }
+            },
+            "images": {
+              "bsonType": "array",
+              "items": {
+                "bsonType": "string"
+              }
+            },
+            "attributes": {
+              "bsonType": "object",
+              "description": "Specs shown on the product page, e.g. { Texture: 'Lightweight gel', Finish: 'Dewy' }"
+            },
+            "variants": {
+              "bsonType": "array",
+              "minItems": {
+                "$numberInt": "1"
+              },
+              "description": "One per size. Stock and price are per size.",
+              "items": {
+                "bsonType": "object",
+                "required": [
+                  "sku",
+                  "label",
+                  "price",
+                  "stock",
+                  "isDefault"
+                ],
+                "properties": {
+                  "sku": {
+                    "bsonType": "string",
+                    "pattern": "^DW-[A-Z0-9-]+$"
+                  },
+                  "label": {
+                    "bsonType": "string",
+                    "description": "e.g. 50 ml, 250 g"
+                  },
+                  "size": {
+                    "bsonType": [
+                      "int",
+                      "double"
+                    ],
+                    "minimum": {
+                      "$numberInt": "0"
+                    }
+                  },
+                  "unit": {
+                    "enum": [
+                      "ml",
+                      "g"
+                    ]
+                  },
+                  "price": {
+                    "bsonType": "decimal"
+                  },
+                  "stock": {
+                    "bsonType": "int",
+                    "minimum": {
+                      "$numberInt": "0"
+                    }
+                  },
+                  "isDefault": {
+                    "bsonType": "bool"
+                  }
+                }
+              }
+            },
+            "ratings": {
+              "bsonType": "object",
+              "required": [
+                "average",
+                "count"
+              ],
+              "description": "Summary kept in sync with the reviews collection",
+              "properties": {
+                "average": {
+                  "bsonType": [
+                    "double",
+                    "int"
+                  ],
+                  "minimum": {
+                    "$numberInt": "0"
+                  },
+                  "maximum": {
+                    "$numberInt": "5"
+                  }
+                },
+                "count": {
+                  "bsonType": "int",
+                  "minimum": {
+                    "$numberInt": "0"
+                  }
+                }
+              }
+            },
+            "createdAt": {
+              "bsonType": "date"
+            },
+            "updatedAt": {
+              "bsonType": "date"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error"
+    },
+    "indexes": [
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "slug": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "uq_slug",
+        "unique": true
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "variants.sku": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "uq_variant_sku",
+        "unique": true
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "category": {
+            "$numberInt": "1"
+          },
+          "status": {
+            "$numberInt": "1"
+          },
+          "basePrice": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "ix_browse_category_price"
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "category": {
+            "$numberInt": "1"
+          },
+          "subCategory": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "ix_category_sub"
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "isNew": {
+            "$numberInt": "1"
+          },
+          "createdAt": {
+            "$numberInt": "-1"
+          }
+        },
+        "name": "ix_new"
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "skinTypes": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "ix_skin_types"
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "hairTypes": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "ix_hair_types"
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "concerns": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "ix_concerns"
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "tags": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "ix_tags"
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "_fts": "text",
+          "_ftsx": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "tx_search",
+        "weights": {
+          "concerns": {
+            "$numberInt": "5"
+          },
+          "description": {
+            "$numberInt": "1"
+          },
+          "keyIngredients": {
+            "$numberInt": "6"
+          },
+          "name": {
+            "$numberInt": "10"
+          },
+          "tagline": {
+            "$numberInt": "3"
+          },
+          "tags": {
+            "$numberInt": "5"
+          }
+        },
+        "default_language": "english",
+        "language_override": "language",
+        "textIndexVersion": {
+          "$numberInt": "3"
+        }
+      }
+    ]
+  },
+  "reviews": {
+    "options": {
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "title": "reviews: star ratings and comments. userId is the MySQL users.id.",
+          "required": [
+            "productId",
+            "userId",
+            "rating",
+            "createdAt"
+          ],
+          "properties": {
+            "productId": {
+              "bsonType": "objectId"
+            },
+            "userId": {
+              "bsonType": [
+                "int",
+                "long"
+              ],
+              "minimum": {
+                "$numberInt": "1"
+              },
+              "description": "MySQL users.id"
+            },
+            "userName": {
+              "bsonType": "string",
+              "description": "Copied for display, e.g. Wanjiru K."
+            },
+            "skinType": {
+              "enum": [
+                "dry",
+                "oily",
+                "combination",
+                "sensitive",
+                "normal",
+                null
+              ],
+              "description": "Reviewer's skin type, shown as 'Reviewed by someone with oily skin'"
+            },
+            "rating": {
+              "bsonType": "int",
+              "minimum": {
+                "$numberInt": "1"
+              },
+              "maximum": {
+                "$numberInt": "5"
+              }
+            },
+            "title": {
+              "bsonType": "string",
+              "maxLength": {
+                "$numberInt": "120"
+              }
+            },
+            "comment": {
+              "bsonType": "string",
+              "maxLength": {
+                "$numberInt": "2000"
+              }
+            },
+            "verifiedPurchase": {
+              "bsonType": "bool"
+            },
+            "createdAt": {
+              "bsonType": "date"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error"
+    },
+    "indexes": [
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "productId": {
+            "$numberInt": "1"
+          },
+          "createdAt": {
+            "$numberInt": "-1"
+          }
+        },
+        "name": "ix_product_newest"
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "productId": {
+            "$numberInt": "1"
+          },
+          "userId": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "uq_one_review_per_user",
+        "unique": true
+      },
+      {
+        "v": {
+          "$numberInt": "2"
+        },
+        "key": {
+          "userId": {
+            "$numberInt": "1"
+          }
+        },
+        "name": "ix_user"
+      }
+    ]
+  }
+}

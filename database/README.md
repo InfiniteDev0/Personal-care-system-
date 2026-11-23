@@ -43,7 +43,11 @@ mysql/migrate.ps1       applies one file from mysql/migrations/ without losing d
 mongodb/schemas/*.json  $jsonSchema validators (the MongoDB collection schemas)
 mongodb/init.js         creates the collections, validators and indexes
 mongodb/seed.js         departments, products, reviews, clickstream
+export/                 SQL dump + MongoDB documents/schemas WITH the practice data (pnpm db:export / db:restore)
 ```
+
+**Quickest way to a full shop:** `pnpm db:setup` once, then `pnpm db:restore` loads the export in
+[`export/`](export/README.md) instead of `db:reset` + `db:mongo` + `data:generate`.
 
 ## How the two databases link
 
