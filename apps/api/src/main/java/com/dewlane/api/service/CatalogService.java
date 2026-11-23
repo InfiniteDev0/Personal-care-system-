@@ -9,8 +9,10 @@ import com.dewlane.api.model.document.Product;
 import com.dewlane.api.repository.mongo.CategoryRepository;
 import com.dewlane.api.repository.mongo.ProductRepository;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.Decimal128;
 import org.springframework.data.domain.PageRequest;
@@ -36,6 +38,7 @@ public class CatalogService {
     private final MongoTemplate mongo;
     private final ProductRepository products;
     private final CategoryRepository categories;
+    private final RecommendationService recommendations;
 
     public PageResponse<ProductSummary> search(ProductFilter f) {
         List<Criteria> rules = new ArrayList<>();
@@ -112,18 +115,26 @@ public class CatalogService {
     }
 
     /**
-     * "You may also like" until the AI arrives (Phase 7 replaces this with the recommender):
-     * same sub-category first, then the same department, best sellers first.
+     * "You may also like": the AI's picks first (bought or viewed together + alike in type, skin/hair
+     * types, concerns, ingredients and price). If the AI is off, or has fewer than asked, the gaps are
+     * filled by the simple rule: same sub-category first, then the same department, best sellers first.
      */
     public List<ProductSummary> similar(String productId, int limit) {
         Product p = requireVisible(productId);
+        int n = Math.max(1, Math.min(limit, 12));
+        List<ProductSummary> out = new ArrayList<>(recommendations.similar(p.getId(), n));
+        if (out.size() >= n) return out;
+
+        Set<String> have = new HashSet<>(out.stream().map(ProductSummary::id).toList());
         Query q = Query.query(Criteria.where("status").is("LIVE").and("_id").ne(p.getId()).and("category").is(p.getCategory()))
                 .with(Sort.by(Sort.Order.desc("isBestSeller"), Sort.Order.desc("ratings.average"), Sort.Order.asc("_id")));
-        return mongo.find(q, Product.class).stream()
+        mongo.find(q, Product.class).stream()
                 .sorted((a, b) -> Boolean.compare(b.getSubCategory().equals(p.getSubCategory()), a.getSubCategory().equals(p.getSubCategory())))
-                .limit(Math.max(1, Math.min(limit, 12)))
+                .filter(x -> !have.contains(x.getId()))
+                .limit(n - out.size())
                 .map(ProductSummary::from)
-                .toList();
+                .forEach(out::add);
+        return out;
     }
 
     public List<Category> categories() {

@@ -32,10 +32,14 @@ public class DashboardService {
     /** "Active" = visited the shop (any click) during the last 30 days. */
     public static final int ACTIVE_DAYS = 30;
 
+    /** A customer has churned after this many days without an order (the same window the AI predicts). */
+    public static final int CHURN_DAYS = 60;
+
     private final OrderRepository orders;
     private final OrderItemRepository orderItems;
     private final UserRepository users;
     private final MongoTemplate mongo;
+    private final ChurnService churn;
 
     @Transactional(readOnly = true)
     public DashboardStats stats() {
@@ -69,7 +73,13 @@ public class DashboardService {
                 lowStockVariants(),
                 Pricing.money(new BigDecimal(last[0].toString())), Pricing.money(new BigDecimal(prev[0].toString())),
                 ((Number) last[1]).longValue(), ((Number) prev[1]).longValue(),
-                visitors(since60, since30), top, months);
+                visitors(since60, since30), top, months, churn(now));
+    }
+
+    private DashboardStats.Churn churn(Instant now) {
+        Object[] r = orders.lapsedSince(now.minus(CHURN_DAYS, ChronoUnit.DAYS)).get(0);
+        long base = ((Number) r[0]).longValue(), lapsed = ((Number) r[1]).longValue();
+        return new DashboardStats.Churn(base == 0 ? null : lapsed / (double) base, lapsed, base, CHURN_DAYS, churn.summary());
     }
 
     /** Different customers who visited the shop (any click) in [from, to). */

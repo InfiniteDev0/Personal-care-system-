@@ -36,7 +36,7 @@ import org.springframework.test.web.servlet.RequestBuilder;
  * Uses the local dewlane databases with their seed data and puts back everything it changes.
  * Run: pnpm test:api   (MySQL and MongoDB must be running)
  */
-@SpringBootTest
+@SpringBootTest(properties = {TestSettings.AI_OFF, TestSettings.NO_SCHEDULED_SCORING})
 @AutoConfigureMockMvc
 class ApiFlowTests {
 

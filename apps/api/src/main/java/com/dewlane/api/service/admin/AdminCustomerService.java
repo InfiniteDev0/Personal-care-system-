@@ -32,6 +32,8 @@ public class AdminCustomerService {
     private final OrderRepository orders;
     private final UserDeviceRepository devices;
     private final ProfileService profiles;
+    private final ChurnService churn;
+    private final RetentionService retention;
 
     @Transactional(readOnly = true)
     public PageResponse<CustomerRow> list(String q, Integer page, Integer size) {
@@ -44,15 +46,18 @@ public class AdminCustomerService {
         if (!ids.isEmpty()) {
             orders.customerTotals(OrderRepository.SALE_STATUSES, ids).forEach(t -> totals.put((Long) t[0], t));
         }
+        var risk = churn.latestFor(ids);
         return PageResponse.of(result.map(u -> {
             Object[] t = totals.get(u.getId());
+            var r = risk.get(u.getId());
             return new CustomerRow(u.getId(), u.getName(), u.getEmail(), u.getCity(),
                     u.getSkinType() == null ? null : u.getSkinType().name(), u.getHairType() == null ? null : u.getHairType().name(),
                     u.getCreatedAt(), u.getLastLoginAt(),
                     t == null ? 0 : ((Number) t[1]).longValue(),
                     t == null ? Pricing.money(BigDecimal.ZERO) : Pricing.money((BigDecimal) t[2]),
                     t == null ? null : (Instant) t[3],
-                    devices.countByUserId(u.getId()));
+                    devices.countByUserId(u.getId()),
+                    r == null ? null : r.getRiskLevel().name(), r == null ? null : r.getProbability().doubleValue());
         }));
     }
 
@@ -61,6 +66,6 @@ public class AdminCustomerService {
         User u = users.findById(id).filter(x -> x.getRole() == Role.CUSTOMER)
                 .orElseThrow(() -> ApiException.notFound("Customer not found"));
         List<OrderSummary> list = orders.findByUserIdOrderByCreatedAtDesc(id).stream().map(OrderSummary::from).toList();
-        return new CustomerDetail(profiles.build(u), list);
+        return new CustomerDetail(profiles.build(u), list, churn.forCustomer(id).orElse(null), retention.forCustomer(id));
     }
 }

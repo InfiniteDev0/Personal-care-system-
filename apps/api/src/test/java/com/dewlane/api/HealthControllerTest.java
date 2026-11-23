@@ -11,7 +11,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Starts the whole app and checks the "we're open" sign answers. */
-@SpringBootTest
+@SpringBootTest(properties = {TestSettings.AI_OFF, TestSettings.NO_SCHEDULED_SCORING})
 @AutoConfigureMockMvc
 class HealthControllerTest {
 

@@ -58,7 +58,7 @@ public class StoreController {
         return ProductDetail.from(catalog.bySlug(slug));
     }
 
-    @Operation(summary = "Similar products (same type first). Phase 7 upgrades this with the AI.")
+    @Operation(summary = "You may also like: the AI's similar items, topped up with same-type products if the AI is off")
     @GetMapping("/products/{id}/similar")
     public List<ProductSummary> similar(@PathVariable String id, @RequestParam(defaultValue = "6") int k) {
         return catalog.similar(id, k);

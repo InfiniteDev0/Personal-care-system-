@@ -67,5 +67,24 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             """)
     List<Object[]> customerTotals(@Param("statuses") List<OrderStatus> statuses, @Param("userIds") List<Long> userIds);
 
+    /** [orders, sales] paid for with a retention code (did the offers bring customers back?). */
+    @Query("""
+            select count(o), coalesce(sum(o.total), 0) from Order o
+            where o.retentionOfferId is not null and o.status in :statuses
+            """)
+    List<Object[]> salesWithOffer(@Param("statuses") List<OrderStatus> statuses);
+
+    /**
+     * The real churn rate: of the customers who had bought before `since`, how many have NOT bought since.
+     * Returns [customers who bought before, of them no order since].
+     */
+    @Query(value = """
+            select count(*), coalesce(sum(case when last_at < :since then 1 else 0 end), 0)
+            from (select user_id, min(created_at) as first_at, max(created_at) as last_at from orders
+                  where status in ('PAID','PROCESSING','SHIPPED','DELIVERED') group by user_id) t
+            where first_at < :since
+            """, nativeQuery = true)
+    List<Object[]> lapsedSince(@Param("since") Instant since);
+
     boolean existsByUserIdAndStatusInAndItems_ProductId(Long userId, List<OrderStatus> statuses, String productId);
 }
