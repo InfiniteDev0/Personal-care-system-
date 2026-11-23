@@ -66,4 +66,7 @@ for (const name of collections) {
   const names = target.getCollection(name).getIndexes().map((i) => i.name).join(", ");
   print(`  ${name.padEnd(20)} ${names}`);
 }
-print(`\nDone. Next: mongosh --file database/mongodb/seed.js\n`);
+// restore.ps1 sets DEWLANE_RESTORE: the documents come from the export, not seed.js
+print(process.env.DEWLANE_RESTORE
+  ? "\nCollections ready. Loading the export...\n"
+  : "\nDone. Next: mongosh --file database/mongodb/seed.js\n");

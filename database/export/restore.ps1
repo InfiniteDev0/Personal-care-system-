@@ -43,10 +43,12 @@ $mongosh = (Get-Command mongosh -ErrorAction SilentlyContinue).Source
 if (-not $mongosh) { $mongosh = Join-Path $env:LOCALAPPDATA "Programs\mongosh\mongosh.exe" }
 if (-not (Test-Path $mongosh)) { throw "mongosh not found. Install the MongoDB Shell first." }
 $env:MONGODB_DATABASE = $mongoName
+$env:DEWLANE_RESTORE = "1"
 $uri = if ($cfg.MONGODB_URI) { $cfg.MONGODB_URI } else { "mongodb://localhost:27017" }
 & $mongosh $uri --quiet --file (Join-Path $root "database\mongodb\init.js")
 if ($LASTEXITCODE -ne 0) { throw "init.js failed" }
 & $mongosh $uri --quiet --file (Join-Path $here "restore-mongo.js")
 if ($LASTEXITCODE -ne 0) { throw "restore-mongo.js failed" }
 
+Remove-Item Env:DEWLANE_RESTORE -ErrorAction SilentlyContinue
 Write-Host "Done: both databases restored. Next: pnpm ml:setup (once), pnpm ml:train, pnpm dev." -ForegroundColor Green
