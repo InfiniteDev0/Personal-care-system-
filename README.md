@@ -1,4 +1,4 @@
-# Dewlane — Personal Care eCommerce System
+# Dewlane: Personal Care eCommerce System
 
 **E-Commerce Intelligent Analytics & Personalization Suite** (Aptech eProject, Sem-4) by **Abdimalik Mohammed**.
 
@@ -22,10 +22,25 @@ Needs: Java 17+, Node 22 + pnpm, Python 3.14, MySQL 8+, MongoDB 7+.
 Copy-Item .env.example .env   # then fill in the secrets
 pnpm install                  # Next.js + dev tools
 pnpm ml:setup                 # Python virtual environment
+pnpm db:setup                 # once: database + app user (asks for the MySQL root password)
+pnpm db:restore               # loads the exported databases with the practice data
+pnpm ml:train                 # trains the churn model and the recommender
 pnpm dev                      # starts web, api and ml together
 ```
 
-Open http://localhost:3001. The home page shows whether the Java API and Python AI are running.
+Open http://localhost:3001 (shop) or http://localhost:3001/admin (admin). Demo logins are in the
+[User Guide](docs/user-guide.md#12-demo-accounts); the full setup is in the [Developer's Guide](docs/developer-guide.md#3-setting-up-a-development-machine-windows).
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [User Guide](docs/user-guide.md) | how customers and the administrator use Dewlane |
+| [Developer's Guide](docs/developer-guide.md) | install, run, every module, how to extend and test |
+| [Architecture](docs/diagrams/architecture.md) · [ER diagram](docs/diagrams/er-diagram.md) · [Use cases](docs/diagrams/use-case.md) · [Sequence diagrams](docs/diagrams/sequence-diagrams.md) | system design |
+| [Algorithm rationale](docs/algorithm-rationale.md) · [Churn definition](docs/churn-definition.md) | why these models, with the numbers |
+| [Test cases](docs/test-cases.md) | 14 Java, 50 Python and 40 end-to-end test cases with results |
+| [Database export](database/export/README.md) | SQL dump + MongoDB schemas and documents |
 
 ## Folders
 ```

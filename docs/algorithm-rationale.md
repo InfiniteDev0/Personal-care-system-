@@ -2,10 +2,11 @@
 
 Why Dewlane's two AI models work the way they do, with the numbers that justify each choice.
 All numbers come from `ml/models/metrics.json`, written by `pnpm ml:train` on the seed-42 practice data
-(500 customers, 3,588 orders, ~66,000 clicks). The lesson notebooks in `ml/notebooks/` show every step.
+(500 customers, 3,582 orders, ~65,000 clicks), final training run of **23 Nov 2026**.
+The lesson notebooks in `ml/notebooks/` show every step.
 
-> The practice history always ends *today*, so every `pnpm data:generate` shifts these numbers by a few
-> points (the choices stay the same). The tables are refreshed from the final run before submission.
+> The practice history always ends *today*, so a new `pnpm data:generate` shifts these numbers by a few
+> points. The choices below held on every run.
 
 ---
 
@@ -35,42 +36,48 @@ would confuse an admin reading the reasons. Removing them changed the cross-vali
 
 | Model | How it decides | Why try it |
 |---|---|---|
-| **Baseline rule** | "no order for more than X days = churner", X learned from the training set (X = 10) | any model must beat the obvious rule |
-| **Logistic Regression** (C = 0.05, scaled inputs) | adds up the features with a weight each, squashes the total into a 0–1 probability | simple, fast, explainable, hard to over-fit on 354 customers |
+| **Baseline rule** | "no order for more than X days = churner", X learned from the training set (X = 15) | any model must beat the obvious rule |
+| **Logistic Regression** (C = 0.05, scaled inputs) | adds up the features with a weight each, squashes the total into a 0–1 probability | simple, fast, explainable, hard to over-fit on 350 customers |
 | **Random Forest** (400 trees, min 3 per leaf) | many decision trees vote | catches non-linear patterns and interactions |
 
-Method: a stratified 75/25 split (265 to learn, 89 hidden), 5-fold cross-validation on the 75%, then the
-hidden 25% once. The chosen model is retrained on all 354 customers and saved.
+Method: a stratified 75/25 split (262 to learn, 88 hidden), 5-fold cross-validation on the 75%, then the
+hidden 25% once. **The winner is chosen on cross-validation only**; the hidden set is the final exam, opened
+once, never used to pick. The chosen model is retrained on all 350 customers and saved.
 
-### 1.4 Results (hidden test set, 89 customers, threshold 0.5)
+### 1.4 Results (hidden test set, 88 customers, threshold 0.5)
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC | CV ROC-AUC |
 |---|---|---|---|---|---|---|
-| Baseline rule (> 10 days) | 0.539 | 0.471 | **0.892** | 0.617 | 0.728 | – |
-| **Logistic Regression** ✅ | **0.719** | **0.700** | 0.568 | **0.627** | **0.771** | **0.786 ± 0.048** |
-| Random Forest | 0.708 | 0.677 | 0.568 | 0.618 | 0.768 | 0.755 ± 0.067 |
+| Baseline rule (> 15 days) | 0.602 | 0.500 | **0.886** | 0.639 | 0.807 | – |
+| **Logistic Regression** ✅ | 0.784 | **0.711** | 0.771 | 0.740 | **0.849** | **0.780 ± 0.089** |
+| Random Forest | **0.795** | 0.698 | 0.857 | **0.769** | 0.838 | 0.769 ± 0.083 |
 
-Confusion matrix (Logistic Regression): 21 churners caught, 16 missed, 9 false alarms, 43 correctly left alone.
+Confusion matrix (Logistic Regression): 27 churners caught, 8 missed, 11 false alarms, 42 correctly left alone.
 
-**Why Logistic Regression.** It has the best cross-validated ROC-AUC (0.786 vs 0.755) with a smaller spread,
-the best accuracy and precision on the hidden set, and it is explainable. The rule catches more churners
-(recall 0.89) only by flagging almost everyone (precision 0.47): it would send a discount to every customer
-who skipped a week and a half.
+**Why Logistic Regression.** It has the best cross-validated ROC-AUC (0.780 vs 0.769), the score used to
+choose, and the best ROC-AUC and precision on the hidden set too. On this run Random Forest answered two more
+hidden customers correctly (accuracy 0.795 vs 0.784), but with 88 customers that is a gap of 1 customer in 88,
+well inside the ± spread, and on earlier runs it went the other way (0.708 vs 0.719). Switching models
+because of one exam would be choosing on the test set. Logistic Regression also explains itself: each feature
+has one weight, so the admin's "why?" reasons are trustworthy. The rule catches the most churners
+(recall 0.89) only by flagging almost everyone (precision 0.50): it would send a discount to every customer
+who skipped two weeks.
 
 ### 1.5 From probability to HIGH / MEDIUM / LOW
-HIGH ≥ 0.65, MEDIUM ≥ 0.35, LOW below. Checked on all 354 customers: the share who really churned is
-**78% for HIGH, 52% for MEDIUM, 16% for LOW**, so the labels mean what they say. HIGH is where a retention
+HIGH ≥ 0.65, MEDIUM ≥ 0.35, LOW below. Checked on all 350 customers: the share who really churned is
+**76% for HIGH, 54% for MEDIUM, 15% for LOW**, so the labels mean what they say. HIGH is where a retention
 discount is worth its cost; MEDIUM is "keep an eye on them".
 
 ### 1.6 "Why is this customer at risk?"
 For each flagged customer we run a **what-if test**: set one feature back to a typical customer's value
 (the median) and measure how much the risk drops. The three biggest drops are the reasons the admin sees,
 e.g. *"Days since last visit: 154 (typical 12)"*. It works for any model and needs no extra library.
-The strongest signals overall: visits in the last 30 days and the 30 before (fewer = riskier), days since
-the last visit, and products viewed recently.
+The strongest signals overall (share of the model's total weight): usual days between orders (12%),
+products viewed in the last 30 days (11%, more views = safer), days as a customer (9%), visits in the
+last 30 days (9%) and the share of re-bought products (9%).
 
 ### 1.7 Limits
-- 354 labelled customers is small: scores move by a few points between runs (that is what the ± shows).
+- 350 labelled customers is small: scores move by a few points between runs (that is what the ± shows).
 - The data is simulated; on real data the same pipeline should be retrained and re-checked.
 - Reasons explain the model, not the customer's mind: they say *what changed*, not *why*.
 
@@ -104,35 +111,38 @@ Customers with fewer than 3 signals are **cold start**: 0.6 profile + 0.3 popula
 ### 2.4 How the blend was chosen (without cheating)
 The exam is **time-based**, like real life: learn from everything before a date, then check against what
 customers really bought after it. Choosing weights on the final exam would be cheating, so six blends were
-compared on a **practice test** (learn before 2026-09-23, check 2026-09-23 → 2026-10-23, 98 customers):
+compared on a **practice test** (learn before 2026-09-24, check 2026-09-24 → 2026-10-24):
 
 | Blend (collab / content / profile / popularity) | Precision@5 | Recall@10 |
 |---|---|---|
-| 0.45 / 0.20 / 0.25 / 0.10 | 0.163 | 0.733 |
-| 0.60 / 0.20 / 0.10 / 0.10 | 0.147 | 0.721 |
-| **0.35 / 0.15 / 0.40 / 0.10** ✅ | **0.174** | **0.757** |
-| 0.30 / 0.30 / 0.30 / 0.10 | 0.174 | 0.730 |
-| 0.50 / 0.00 / 0.30 / 0.20 | 0.153 | 0.725 |
-| 0.70 / 0.30 / 0.00 / 0.00 (no profile) | 0.122 | 0.670 |
+| 0.45 / 0.20 / 0.25 / 0.10 | 0.175 | 0.776 |
+| 0.60 / 0.20 / 0.10 / 0.10 | 0.153 | 0.743 |
+| **0.35 / 0.15 / 0.40 / 0.10** ✅ | **0.177** | 0.776 |
+| 0.30 / 0.30 / 0.30 / 0.10 | 0.173 | 0.774 |
+| 0.50 / 0.00 / 0.30 / 0.20 | 0.159 | **0.781** |
+| 0.70 / 0.30 / 0.00 / 0.00 (no profile) | 0.153 | 0.733 |
+
+Every blend that gives the profile a real share beats the one without it.
 
 ### 2.5 Results: the real exam
-Learn before **2026-10-23**, check the last 30 days, on the 134 returning customers who bought something new.
+Learn before **2026-10-24**, check the last 30 days, on the 141 returning customers who bought something new.
 
 | Method | Precision@5 | Precision@10 | Recall@10 | Hit rate@10 |
 |---|---|---|---|---|
-| Random | 0.073 | 0.078 | 0.471 | 0.575 |
-| Popularity | 0.124 | 0.108 | 0.670 | 0.791 |
-| Collaborative | 0.106 | 0.099 | 0.621 | 0.754 |
-| Content | 0.128 | 0.107 | 0.669 | 0.806 |
-| Profile | 0.187 | 0.129 | 0.768 | 0.851 |
-| **Hybrid** ✅ | **0.193** | **0.131** | **0.802** | **0.888** |
+| Random | 0.050 | 0.063 | 0.440 | 0.546 |
+| Popularity | 0.116 | 0.099 | 0.664 | 0.738 |
+| Collaborative | 0.108 | 0.103 | 0.705 | 0.780 |
+| Content | 0.122 | 0.101 | 0.718 | 0.801 |
+| Profile | 0.167 | 0.120 | 0.815 | 0.865 |
+| **Hybrid** ✅ | **0.175** | **0.122** | **0.838** | **0.887** |
 
-**Cold start** (24 brand-new customers): hybrid precision@5 **0.250**, hit rate@10 **0.958**, against
-popularity's 0.133 / 0.833.
+**Cold start** (33 brand-new customers): hybrid precision@5 **0.164** against popularity's 0.115, but a hit
+rate@10 of 0.697 against popularity's 0.758. With almost no history, the best sellers cast a wider net while
+the profile puts better guesses at the very top. The shop shows the top 8, so precision at the top matters most.
 
-**Reading the numbers.** Hybrid's precision@5 is 2.6× random and 1.6× popularity; 89% of customers get at
+**Reading the numbers.** Hybrid's precision@5 is 3.5× random and 1.5× popularity; 89% of customers get at
 least one product they really went on to buy in their top 10. Collaborative filtering alone is *below*
-popularity: with 26 products and a few hundred customers, "people like you" is a weak signal. The
+popularity at the top: with 26 products and a few hundred customers, "people like you" is a weak signal. The
 personal care profile is what makes the difference; that is why it carries the largest weight.
 
 ### 2.6 "You may also like"
@@ -146,5 +156,5 @@ On a product page: 0.5 × collaborative + 0.5 × content similarity, with the sa
 
 ## 3. Serving (FastAPI, port 8002)
 Both models are trained offline (`pnpm ml:train`) and saved as `.pkl`. The server loads them once at
-startup and scores every customer (about 0.1 s for 439 customers); recommendations read the customer's
+startup and scores every customer (453 customers in well under a second); recommendations read the customer's
 latest clicks, orders and profile live (~0.15 s). Only the Java API holds the `X-API-Key`.

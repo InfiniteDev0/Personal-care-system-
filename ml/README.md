@@ -38,15 +38,17 @@ After retraining, restart the server or call `POST /refresh`. Order of a fresh s
 | `api/main.py` | the endpoints; `schemas.py` (Pydantic), `store.py` (models in memory), `security.py` (API key) |
 | `notebooks/` | 01 explore · 02 features · 03 churn model · 04 recommender (`build_notebooks.py` rebuilds them) |
 
-### Current scores (seed 42)
+### Current scores (seed 42, trained 23 Nov 2026)
 
-| Churn (hidden test, 89 customers) | | Recommendations (last 30 days, 134 customers) | |
+| Churn (hidden test, 88 customers) | | Recommendations (last 30 days, 141 customers) | |
 |---|---|---|---|
 | Model | Logistic Regression | Model | Hybrid |
-| Accuracy | 0.72 (rule: 0.54) | Precision@5 | 0.19 (popularity: 0.12) |
-| Precision / Recall | 0.70 / 0.57 | Recall@10 | 0.80 |
-| ROC-AUC | 0.77 (CV 0.79) | Hit rate@10 | 0.89 |
-| Real churn by level | HIGH 78% · MEDIUM 52% · LOW 16% | Cold start hit rate@10 | 0.96 |
+| Accuracy | 0.78 (rule: 0.60) | Precision@5 | 0.17 (popularity: 0.12) |
+| Precision / Recall | 0.71 / 0.77 | Recall@10 | 0.84 |
+| ROC-AUC | 0.85 (CV 0.78) | Hit rate@10 | 0.89 |
+| Real churn by level | HIGH 76% · MEDIUM 54% · LOW 15% | Cold start precision@5 | 0.16 (popularity: 0.12) |
+
+Why these models won, with every number: [`docs/algorithm-rationale.md`](../docs/algorithm-rationale.md).
 
 ### The API
 
