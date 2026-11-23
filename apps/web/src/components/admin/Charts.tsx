@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CHART } from "@/lib/chart-colors";
 import { kes } from "@/lib/format";
 
 /**
@@ -8,7 +9,6 @@ import { kes } from "@/lib/format";
  * palette validator: lightness, chroma and contrast all pass on white). Values and labels use
  * text colours, never the bar colour. Every bar has a hover/focus tooltip and a table view.
  */
-const CHART = "#3f8a5c";
 
 export type MonthPoint = { month: string; label: string; sales: number; orders: number };
 
@@ -91,6 +91,70 @@ export function CategoryBars({ data }: { data: { name: string; revenue: number; 
         </li>
       ))}
     </ul>
+  );
+}
+
+export type Meter = { label: string; value: number; display: string; group?: string; tip?: string; strong?: boolean };
+
+/**
+ * Horizontal bars for scores and shares (Model Health). value is 0..max; display is the text shown.
+ * With `groups`, each bar takes its group's colour and a legend names them (never colour alone:
+ * the tooltip and the table say the group too). Values are ink, never the bar colour.
+ */
+export function MeterBars({ data, max = 1, title, groups, unit = "" }: {
+  data: Meter[];
+  max?: number;
+  title: string;
+  groups?: { name: string; color: string }[];
+  unit?: string;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const colour = (g?: string) => groups?.find((x) => x.name === g)?.color ?? CHART;
+  return (
+    <figure aria-label={title}>
+      {groups && groups.length > 1 && (
+        <ul className="mb-3 flex flex-wrap gap-4 text-xs text-stone" aria-label="Legend">
+          {groups.map((g) => (
+            <li key={g.name} className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: g.color }} /> {g.name}
+            </li>
+          ))}
+        </ul>
+      )}
+      <ul className="space-y-2.5">
+        {data.map((d, i) => (
+          <li key={d.label} className="relative" tabIndex={0}
+            onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}>
+            <div className="mb-1 flex justify-between gap-3 text-sm">
+              <span className={d.strong ? "font-semibold" : ""}>{d.label}</span>
+              <span className="font-semibold tabular-nums">{d.display}</span>
+            </div>
+            <div className="h-2.5 rounded-r-[4px] bg-[#f1eee8]">
+              <div className="h-2.5 rounded-r-[4px]" style={{
+                width: `${Math.max(1, Math.min(100, (d.value / max) * 100))}%`,
+                background: colour(d.group),
+                opacity: hover === null || hover === i ? 1 : 0.45,
+              }} />
+            </div>
+            {hover === i && (d.tip || d.group) && (
+              <div className="pointer-events-none absolute right-0 -top-8 z-10 rounded-xl bg-ink px-3 py-1.5 text-xs text-ivory shadow-lg">
+                {[d.group, d.tip].filter(Boolean).join(" · ")}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <details className="mt-3 text-xs text-stone">
+        <summary className="cursor-pointer">Show as table</summary>
+        <table className="mt-2 w-full">
+          <tbody>
+            {data.map((d) => (
+              <tr key={d.label}><td className="py-0.5 pr-3">{d.label}</td><td className="pr-3 tabular-nums">{d.display}{unit}</td><td>{d.group ?? ""}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </figure>
   );
 }
 

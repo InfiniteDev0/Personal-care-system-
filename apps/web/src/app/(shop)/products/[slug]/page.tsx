@@ -13,7 +13,7 @@ import { getUser } from "@/lib/session";
 import { savedIds } from "@/lib/shop-data";
 import type { ProductDetail, ProductSummary, Review } from "@/lib/types";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 /** How many reviews show before "Show all" (popular products have 50+). */
 const FIRST_REVIEWS = 6;
@@ -48,8 +48,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return p ? { title: p.name, description: p.tagline ?? p.description } : { title: "Product" };
 }
 
-export default async function ProductPage({ params }: Props) {
+export default async function ProductPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const sp = await searchParams;
+  // Arrived from an AI row? (?ref=rec from "Recommended For You", ?ref=similar from "You may also like")
+  const ref = sp.ref === "rec" ? "home" : sp.ref === "similar" ? "product" : null;
+  const position = Number(Array.isArray(sp.pos) ? sp.pos[0] : sp.pos);
   const p = await load(slug);
   const user = await getUser("shop");
   const [reviews, similar, saved] = await Promise.all([
@@ -64,6 +68,10 @@ export default async function ProductPage({ params }: Props) {
   return (
     <div className="wrap py-8">
       <TrackView type="VIEW" productId={p.id} category={p.category} />
+      {ref && (
+        <TrackView type="RECOMMENDATION_CLICK" productId={p.id} category={p.category} source={ref}
+          personal={ref === "home"} position={Number.isInteger(position) ? position : undefined} />
+      )}
       <nav className="mb-6 text-xs text-stone" aria-label="Breadcrumb">
         <Link href="/" className="hover:text-ink">Home</Link> <span className="mx-1">/</span>
         <Link href={`/shop/${p.category}`} className="hover:text-ink">{DEPARTMENTS[p.category]}</Link> <span className="mx-1">/</span>
@@ -202,7 +210,7 @@ export default async function ProductPage({ params }: Props) {
         <section className="mt-20">
           <SectionTitle eyebrow="Pairs well with" title="You may also like" />
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-4">
-            {similar.map((s) => <ProductCard key={s.id} p={s} saved={saved.has(s.id)} loggedIn={!!user} />)}
+            {similar.map((s, i) => <ProductCard key={s.id} p={s} saved={saved.has(s.id)} loggedIn={!!user} from={`ref=similar&pos=${i + 1}`} />)}
           </div>
         </section>
       )}

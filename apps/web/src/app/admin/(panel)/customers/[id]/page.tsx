@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CancelOfferButton, SendOfferToOne } from "@/components/admin/AiControls";
 import { PageHead } from "@/components/admin/PageHead";
+import { OFFER_TONE, OFFER_WORD, RiskBadge } from "@/components/admin/Risk";
 import { ApiError, api } from "@/lib/api";
 import { dateTime, kes, label, shortDate, STATUS_TONE } from "@/lib/format";
 import type { CustomerDetail } from "@/lib/types";
@@ -33,6 +35,42 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
           <div key={k} className="card p-5"><p className="text-sm text-stone">{k}</p><p className="mt-2 text-2xl font-semibold tabular-nums">{v}</p></div>
         ))}
       </div>
+      <section className="card mt-6 grid gap-6 p-6 lg:grid-cols-[1.3fr_1fr]">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="font-semibold">Churn risk</h2>
+            <RiskBadge level={d.churn?.riskLevel ?? null} probability={d.churn?.probability} />
+          </div>
+          {d.churn ? (
+            <>
+              <p className="mt-1 text-xs text-stone">Chance of no order in the next 60 days · {d.churn.modelVersion}, scored {dateTime(d.churn.scoredAt)}</p>
+              <p className="mt-4 text-sm font-medium">Why the AI thinks so</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-stone">
+                {d.churn.reasons.map((r) => <li key={r}>{r}</li>)}
+              </ul>
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-stone">Not scored: the AI only scores customers with at least one paid order.</p>
+          )}
+        </div>
+        <div>
+          <h2 className="mb-3 font-semibold">Retention code</h2>
+          <SendOfferToOne userId={p.id} waitingCode={d.offers.find((o) => o.status === "SENT")?.code} />
+          {d.offers.length > 0 && (
+            <ul className="mt-4 divide-y divide-line border-t border-line text-sm">
+              {d.offers.map((o) => (
+                <li key={o.id} className="flex items-center justify-between gap-2 py-2">
+                  <span><span className="font-mono text-sage-deep">{o.code}</span> · {o.percentOff}%<br /><span className="text-xs text-stone">sent {shortDate(o.sentAt)}{o.redeemedAt ? `, used ${shortDate(o.redeemedAt)}` : ""}</span></span>
+                  <span className="flex items-center gap-1">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${OFFER_TONE[o.status]}`}>{OFFER_WORD[o.status]}</span>
+                    {o.status === "SENT" && <CancelOfferButton id={o.id} code={o.code} />}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_1.4fr]">
         <section className="card space-y-4 p-6 text-sm">
           <h2 className="font-semibold">Profile</h2>

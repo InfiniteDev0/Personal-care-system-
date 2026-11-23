@@ -52,10 +52,7 @@ export default async function Dashboard() {
               <CategoryBars data={s.topCategories.map((c) => ({ name: DEPARTMENTS[c.category] ?? label(c.category), revenue: c.revenue, units: c.units }))} />
             )}
           </div>
-          <div className="mt-6 rounded-xl bg-[#f6f4ef] p-4 text-sm">
-            <p className="font-semibold">Churn rate</p>
-            <p className="text-stone">Arrives in Phase 7, when the AI scores every customer.</p>
-          </div>
+          <ChurnCard c={s.churn} />
         </section>
       </div>
 
@@ -101,6 +98,28 @@ export default async function Dashboard() {
         </section>
       </div>
     </>
+  );
+}
+
+/** The churn rate that really happened, next to the AI's forecast for the next 60 days. */
+function ChurnCard({ c }: { c: DashboardStats["churn"] }) {
+  return (
+    <div className="mt-6 rounded-xl bg-[#f6f4ef] p-4 text-sm">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="font-semibold">Churn rate</p>
+        <p className="text-2xl font-semibold tabular-nums">{c.churnRate == null ? "—" : `${Math.round(c.churnRate * 100)}%`}</p>
+      </div>
+      <p className="text-stone">
+        {c.base === 0 ? "No customers old enough to judge yet."
+          : `${c.lapsed} of ${c.base} customers who had bought before haven't ordered in ${c.windowDays} days.`}
+      </p>
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+        <p className="text-stone">
+          {c.risk.scoredAt ? <>AI forecast: <b className="text-ink">{c.risk.high}</b> high and <b className="text-ink">{c.risk.medium}</b> medium risk</> : "The AI hasn't scored customers yet."}
+        </p>
+        <Link href="/admin/churn" className="shrink-0 font-semibold text-sage-deep">Churn risk →</Link>
+      </div>
+    </div>
   );
 }
 

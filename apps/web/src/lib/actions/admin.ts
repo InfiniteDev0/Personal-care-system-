@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { ApiError, api } from "../api";
-import type { OrderStatus, ProductDetail } from "../types";
+import type { OfferRow, OrderStatus, ProductDetail, SendOffersResult } from "../types";
 
 /** Admin actions. Every call uses the ADMIN cookie; Java checks the role again on its side. */
 
@@ -97,6 +97,57 @@ export async function setOrderStatus(orderId: number, status: OrderStatus): Prom
     await api(`/admin/orders/${orderId}/status`, { method: "PATCH", body: { status }, as: "admin" });
     refresh();
     return { ok: true, message: `Order moved to ${status.toLowerCase()}` };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+// ---- Phase 7: the AI ------------------------------------------------------------------
+
+/** "Rescore now": Java asks the AI server to re-read the shop and score every customer (~5-20 s). */
+export async function rescoreChurn(): Promise<AdminResult> {
+  try {
+    const r = await api<{ ok: boolean; message: string }>("/admin/churn/run", { method: "POST", as: "admin" });
+    refresh();
+    return { ok: r.ok, message: r.message };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export type SendOffersState = (AdminResult & { codes?: { name: string; code: string }[]; skipped?: string[] }) | undefined;
+
+/** Sends a CARE-XXXXXXXX code to every ticked customer (form fields: userId[], percentOff, validDays, message). */
+export async function sendOffers(_prev: SendOffersState, form: FormData): Promise<SendOffersState> {
+  const userIds = form.getAll("userId").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  if (userIds.length === 0) return { ok: false, message: "Tick at least one customer first." };
+  try {
+    const r = await api<SendOffersResult>("/admin/offers", {
+      method: "POST",
+      as: "admin",
+      body: {
+        userIds,
+        percentOff: Number(form.get("percentOff")),
+        validDays: Number(form.get("validDays")),
+        message: String(form.get("message") ?? "").trim() || null,
+      },
+    });
+    refresh();
+    const skipped = r.skipped.map((s) => s.reason);
+    const message = r.sent === 0
+      ? `No codes sent: ${skipped[0]?.toLowerCase() ?? "nothing to do"}.`
+      : `Sent ${r.sent} code${r.sent === 1 ? "" : "s"}${skipped.length ? `, skipped ${skipped.length}` : ""}.`;
+    return { ok: r.sent > 0, message, codes: r.offers.map((o) => ({ name: o.name, code: o.code })), skipped };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function cancelOffer(id: number): Promise<AdminResult> {
+  try {
+    const o = await api<OfferRow>(`/admin/offers/${id}/cancel`, { method: "POST", as: "admin" });
+    refresh();
+    return { ok: true, message: `${o.code} cancelled` };
   } catch (e) {
     return fail(e);
   }

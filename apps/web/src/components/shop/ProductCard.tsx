@@ -5,12 +5,17 @@ import { ProductArt } from "./ProductArt";
 import { Stars } from "./bits";
 import { QuickAdd, WishlistButton } from "./ShopButtons";
 
-/** A product card for grids and carousels. */
-export function ProductCard({ p, saved, loggedIn }: { p: ProductSummary; saved?: boolean; loggedIn: boolean }) {
+/**
+ * A product card for grids and carousels.
+ * from: extra link query for AI rows (e.g. "ref=rec&pos=2"), so the product page can log the click.
+ * note: a small line under the name (e.g. "Because you liked Ceramide Barrier Cream").
+ */
+export function ProductCard({ p, saved, loggedIn, from, note }: { p: ProductSummary; saved?: boolean; loggedIn: boolean; from?: string; note?: string | null }) {
   const onSale = p.discountPercent > 0;
+  const href = `/products/${p.slug}${from ? `?${from}` : ""}`;
   return (
     <article className="group relative flex flex-col">
-      <Link href={`/products/${p.slug}`} className="relative block aspect-[5/6] overflow-hidden rounded-2xl">
+      <Link href={href} className="relative block aspect-[5/6] overflow-hidden rounded-2xl">
         <ProductArt category={p.category} subCategory={p.subCategory} name={p.name} image={p.image}
           className="transition duration-500 group-hover:scale-[1.03]" />
         <span className="absolute top-3 left-3 flex flex-col gap-1">
@@ -27,9 +32,10 @@ export function ProductCard({ p, saved, loggedIn }: { p: ProductSummary; saved?:
       </div>
       <div className="mt-3 flex flex-1 flex-col">
         <p className="text-[11px] tracking-wider text-stone uppercase">{label(p.subCategory)}</p>
-        <Link href={`/products/${p.slug}`} className="mt-0.5 font-semibold leading-snug text-ink hover:text-sage-deep">
+        <Link href={href} className="mt-0.5 font-semibold leading-snug text-ink hover:text-sage-deep">
           {p.name}
         </Link>
+        {note && <p className="mt-0.5 line-clamp-1 text-xs text-sage-deep">{note}</p>}
         {p.reviewCount > 0 && <div className="mt-1"><Stars value={p.rating} count={p.reviewCount} size={12} /></div>}
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
           <p className="text-sm">

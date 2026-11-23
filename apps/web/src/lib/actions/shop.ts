@@ -75,6 +75,12 @@ export async function track(event: {
   await tryApi("/events", { method: "POST", body: { ...event, sessionId } });
 }
 
+/** The shopper closed the offer banner: hide it from now on (the code still works at checkout). */
+export async function dismissOffer(id: number) {
+  await tryApi(`/user/offers/${id}/seen`, { method: "POST" });
+  refresh();
+}
+
 export type CheckoutState = { error?: string } | undefined;
 
 export async function checkout(_prev: CheckoutState, form: FormData): Promise<CheckoutState> {

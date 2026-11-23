@@ -13,7 +13,7 @@ const METHODS: { value: PaymentMethod; title: string; text: string; icon: React.
   { value: "CASH_ON_DELIVERY", title: "Cash on delivery", text: "Pay the courier when your order arrives", icon: <Banknote width={20} height={20} /> },
 ];
 
-export function CheckoutForm({ defaults, total }: { defaults: { name: string; phone: string; city: string }; total: number }) {
+export function CheckoutForm({ defaults, total }: { defaults: { name: string; phone: string; city: string; discountCode?: string }; total: number }) {
   const [state, action] = useActionState(checkout, undefined);
   const [method, setMethod] = useState<PaymentMethod>("MPESA");
 
@@ -84,7 +84,7 @@ export function CheckoutForm({ defaults, total }: { defaults: { name: string; ph
         )}
         <div>
           <label htmlFor="discountCode" className="field-label">Discount code (optional)</label>
-          <input id="discountCode" name="discountCode" maxLength={32} placeholder="CARE-XXXXXXXX" className="field uppercase sm:max-w-xs" />
+          <input id="discountCode" name="discountCode" maxLength={32} placeholder="CARE-XXXXXXXX" defaultValue={defaults.discountCode} className="field uppercase sm:max-w-xs" />
         </div>
       </section>
 

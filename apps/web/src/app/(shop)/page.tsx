@@ -2,30 +2,33 @@ import Link from "next/link";
 import { Leaf, Rabbit, Smartphone, Truck } from "lucide-react";
 import { ProductArt } from "@/components/shop/ProductArt";
 import { ProductCard, ProductGrid } from "@/components/shop/ProductCard";
+import { OfferBanner } from "@/components/shop/OfferBanner";
+import { TrackView } from "@/components/shop/ShopButtons";
 import { SectionTitle } from "@/components/shop/bits";
 import { tryApi } from "@/lib/api";
 import { label, SKIN_TYPES } from "@/lib/format";
 import { getUser } from "@/lib/session";
 import { savedIds } from "@/lib/shop-data";
-import type { Category, Page, ProductSummary, Profile } from "@/lib/types";
+import type { Category, MyOffer, Page, ProductSummary, Recommendations } from "@/lib/types";
 
 export default async function Home() {
   const user = await getUser("shop");
-  const [categories, fresh, best, saved, profile] = await Promise.all([
+  const [categories, fresh, best, saved, recs, offers] = await Promise.all([
     tryApi<Category[]>("/store/categories", { as: "guest" }),
     tryApi<Page<ProductSummary>>("/store/products", { as: "guest", query: { isNew: true, size: 8 } }),
     tryApi<Page<ProductSummary>>("/store/products", { as: "guest", query: { isBestSeller: true, sort: "rating", size: 8 } }),
     savedIds(),
-    user ? tryApi<Profile>("/user/me") : Promise.resolve(null),
+    // "Recommended For You": the AI's picks (Java falls back to best sellers if the AI is off)
+    user ? tryApi<Recommendations>("/recommendations", { query: { k: 8 } }) : Promise.resolve(null),
+    user ? tryApi<MyOffer[]>("/user/offers") : Promise.resolve(null),
   ]);
-  // "Picked for your skin": until the AI arrives (Phase 7), match the shopper's skin type
-  const skin = profile?.skinType?.toLowerCase();
-  const forYou = skin
-    ? await tryApi<Page<ProductSummary>>("/store/products", { as: "guest", query: { skinType: skin, sort: "popular", size: 4 } })
-    : null;
+  const offer = offers?.find((o) => !o.seen);
+  const recTitle = !recs ? "" : !recs.personal ? "Popular right now" : recs.coldStart ? "Matched to your skin & hair profile" : "Picked for you by Dewlane AI";
 
   return (
     <>
+      {offer && <OfferBanner offer={offer} />}
+
       {/* ---- Hero ---------------------------------------------------------------- */}
       <section className="wrap grid items-center gap-10 py-12 md:grid-cols-[1.1fr_1fr] md:py-20">
         <div>
@@ -76,12 +79,20 @@ export default async function Home() {
         </ul>
       </section>
 
-      {/* ---- Picked for you (logged in with a skin type) ---------------------------- */}
-      {forYou && forYou.items.length > 0 && (
+      {/* ---- Recommended For You (logged in) ------------------------------------------ */}
+      {recs && recs.items.length > 0 && (
         <section className="wrap pt-16">
-          <SectionTitle eyebrow={`For ${label(skin)} skin`} title={`Picked for you, ${user!.name.split(" ")[0]}`}
-            link={{ href: `/shop?skinType=${skin}`, label: "See all" }} />
-          <ProductGrid items={forYou.items} savedIds={saved} loggedIn />
+          <TrackView type="RECOMMENDATION_VIEW" source="home" personal={recs.personal} />
+          <SectionTitle eyebrow={recTitle} title={`Recommended for you, ${user!.name.split(" ")[0]}`}
+            link={{ href: "/account?tab=profile", label: "Tune my profile" }} />
+          <div className="scroll-row -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6">
+            {recs.items.map(({ product, becauseName }, i) => (
+              <div key={product.id} className="w-[46%] shrink-0 sm:w-[30%] lg:w-[23%]">
+                <ProductCard p={product} saved={saved.has(product.id)} loggedIn from={recs.personal ? `ref=rec&pos=${i + 1}` : undefined}
+                  note={becauseName ? `Because you liked ${becauseName}` : null} />
+              </div>
+            ))}
+          </div>
         </section>
       )}
 

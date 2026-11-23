@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Form from "next/form";
 import { PageHead } from "@/components/admin/PageHead";
+import { RiskBadge } from "@/components/admin/Risk";
 import { Pager } from "@/components/shop/bits";
 import { api } from "@/lib/api";
 import { kes, label, shortDate } from "@/lib/format";
@@ -15,7 +16,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
   const data = await api<Page<CustomerRow>>("/admin/customers", { as: "admin", query: { ...p, size: 20 } });
   return (
     <>
-      <PageHead title="Customers" sub={`${data.total} customer${data.total === 1 ? "" : "s"} · churn risk joins this list in Phase 7`} />
+      <PageHead title="Customers" sub={`${data.total} customer${data.total === 1 ? "" : "s"} · risk = the AI's chance they place no order in the next 60 days`} />
       <Form action="/admin/customers" className="mb-4 flex gap-2">
         <input name="q" defaultValue={p.q} placeholder="Name, email or city" className="field max-w-xs" />
         <button className="btn-soft">Search</button>
@@ -26,7 +27,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
             <tr>
               <th className="p-4 font-semibold">Customer</th><th className="p-4 font-semibold">City</th><th className="p-4 font-semibold">Skin / hair</th>
               <th className="p-4 font-semibold">Member since</th><th className="p-4 font-semibold">Orders</th><th className="p-4 font-semibold">Spent</th>
-              <th className="p-4 font-semibold">Devices</th>
+              <th className="p-4 font-semibold">Devices</th><th className="p-4 font-semibold">Churn risk</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -46,9 +47,10 @@ export default async function Customers({ searchParams }: { searchParams: Promis
                 <td className="p-4">{c.orders}</td>
                 <td className="p-4 tabular-nums">{kes(c.totalSpent)}</td>
                 <td className="p-4">{c.devices}</td>
+                <td className="p-4"><RiskBadge level={c.riskLevel} probability={c.churnProbability} /></td>
               </tr>
             ))}
-            {data.items.length === 0 && <tr><td colSpan={7} className="p-8 text-center text-stone">No customers match.</td></tr>}
+            {data.items.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-stone">No customers match.</td></tr>}
           </tbody>
         </table>
       </div>

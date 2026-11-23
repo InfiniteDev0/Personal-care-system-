@@ -225,6 +225,8 @@ export type DashboardStats = {
   activePrev30: number;
   topCategories: { category: string; revenue: number; units: number }[];
   salesByMonth: { month: string; sales: number; orders: number }[];
+  /** churnRate = what really happened (no order in the last windowDays); risk = the AI's forecast. */
+  churn: { churnRate: number | null; lapsed: number; base: number; windowDays: number; risk: ChurnSummary };
 };
 
 export type InventoryRow = {
@@ -253,6 +255,144 @@ export type CustomerRow = {
   totalSpent: number;
   lastOrderAt: string | null;
   devices: number;
+  riskLevel: RiskLevel | null;
+  churnProbability: number | null;
 };
 
-export type CustomerDetail = { profile: Profile; orders: OrderSummary[] };
+export type CustomerDetail = { profile: Profile; orders: OrderSummary[]; churn: CustomerChurn | null; offers: OfferRow[] };
+
+// ---- Phase 7: the AI ---------------------------------------------------------------
+
+export type RiskLevel = "HIGH" | "MEDIUM" | "LOW";
+
+export type Recommendations = {
+  /** true = picked by the AI for this shopper; false = best sellers (AI off or nothing known yet) */
+  personal: boolean;
+  coldStart: boolean;
+  modelVersion: string | null;
+  items: { product: ProductSummary; becauseName: string | null }[];
+};
+
+export type MyOffer = { id: number; code: string; percentOff: number; message: string | null; expiresAt: string | null; seen: boolean };
+
+export type ChurnSummary = {
+  scoredAt: string | null;
+  modelVersion: string | null;
+  scored: number;
+  high: number;
+  medium: number;
+  low: number;
+  running: boolean;
+};
+
+export type ChurnRow = {
+  userId: number;
+  name: string;
+  email: string;
+  city: string | null;
+  probability: number;
+  riskLevel: RiskLevel;
+  reasons: string[];
+  orders: number;
+  totalSpent: number;
+  lastOrderAt: string | null;
+  activeOfferCode: string | null;
+  activeOfferPercent: number | null;
+};
+
+export type CustomerChurn = { probability: number; riskLevel: RiskLevel; reasons: string[]; modelVersion: string; scoredAt: string };
+
+export type OfferStatus = "SENT" | "REDEEMED" | "EXPIRED" | "CANCELLED";
+
+export type OfferRow = {
+  id: number;
+  code: string;
+  userId: number;
+  customerName: string | null;
+  customerEmail: string | null;
+  percentOff: number;
+  status: OfferStatus;
+  message: string | null;
+  sentAt: string;
+  expiresAt: string | null;
+  redeemedAt: string | null;
+};
+
+export type SendOffersResult = {
+  sent: number;
+  offers: { userId: number; name: string; code: string }[];
+  skipped: { userId: number; reason: string }[];
+};
+
+export type OfferStats = {
+  sent: number;
+  waiting: number;
+  redeemed: number;
+  expired: number;
+  cancelled: number;
+  redemptionRate: number | null;
+  ordersWithOffer: number;
+  revenueWithOffer: number;
+};
+
+/** Scores keyed by metric name, e.g. { accuracy: 0.78, roc_auc: 0.85 } */
+export type Scores = Record<string, number>;
+
+/** ml/models/metrics.json, as the Python server sends it (snake_case). */
+export type ModelMetrics = {
+  churn: {
+    version: string;
+    trained_at: string;
+    model: string;
+    cutoff: string;
+    window_days: number;
+    customers: number;
+    churn_rate: number;
+    test_customers: number;
+    features: string[];
+    risk_thresholds: { HIGH: number; MEDIUM: number };
+    risk_level_churn_rate: Partial<Record<RiskLevel, number>>;
+    /** the chosen model's scores on the hidden test (a shortcut into results) */
+    test?: Scores;
+    importance: { feature: string; label: string; importance: number; direction: string | null }[];
+    results: Record<string, {
+      description?: string;
+      test: Scores;
+      cv_mean?: Scores;
+      cv_std?: Scores;
+      confusion_test?: { true_positive: number; false_negative: number; false_positive: number; true_negative: number };
+    }>;
+  };
+  recommender: {
+    version: string;
+    trained_at: string;
+    model: string;
+    holdout_days: number;
+    split: string;
+    test_customers: number;
+    products: number;
+    blend: Record<string, number>;
+    results: Record<string, Scores>;
+    cold_start_customers: number;
+    cold_start_results: Record<string, Scores>;
+  };
+};
+
+export type ModelHealth = {
+  server: {
+    configured: boolean;
+    reachable: boolean;
+    modelsLoaded: boolean;
+    url: string;
+    churnModel: string | null;
+    recommenderModel: string | null;
+    dataAsOf: string | null;
+    customersScored: number | null;
+    problem: string | null;
+    lastProblemAt: string | null;
+  };
+  metrics: ModelMetrics | null;
+  saved: { model: string; version: string; metric: string; value: number; recordedAt: string | null }[];
+  churn: ChurnSummary;
+  offers: OfferStats;
+};

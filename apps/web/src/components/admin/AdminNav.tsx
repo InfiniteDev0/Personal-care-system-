@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Boxes, LayoutDashboard, LogOut, Menu, Package, ShoppingCart, Users, X } from "lucide-react";
+import { Activity, Boxes, HeartCrack, LayoutDashboard, LogOut, Menu, Package, ShoppingCart, Users, X } from "lucide-react";
 import { adminLogout } from "@/lib/actions/auth";
 
 const LINKS = [
@@ -12,6 +12,8 @@ const LINKS = [
   { href: "/admin/inventory", label: "Inventory", icon: Boxes },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/customers", label: "Customers", icon: Users },
+  { href: "/admin/churn", label: "Churn risk", icon: HeartCrack },
+  { href: "/admin/models", label: "Model health", icon: Activity },
 ];
 
 /** The admin sidebar (deep sage). On phones it slides in from a menu button. */
@@ -36,8 +38,6 @@ export function AdminNav({ name }: { name: string }) {
             <Icon width={18} height={18} /> {label}
           </Link>
         ))}
-        <p className="mt-6 px-3 text-[11px] tracking-wider text-ivory/40 uppercase">Coming in Phase 7</p>
-        <p className="px-3 py-1.5 text-sm text-ivory/40">Churn risk · Model health</p>
       </nav>
       <div className="m-3 rounded-2xl bg-ivory/10 p-4">
         <p className="text-sm font-semibold">{name}</p>
