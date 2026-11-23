@@ -122,3 +122,20 @@ def test_personal_care_rhythm(shop):
 def test_labels_use_only_the_window_after_the_cutoff(shop):
     assert F.build_labels(add_future(shop), T).to_dict() == {1: 0, 2: 0}   # both bought again within 60 days
     assert F.build_labels(shop, T).to_dict() == {1: 1, 2: 1}               # without the future, both churned
+
+
+def test_an_empty_shop_does_not_crash(shop):
+    """A fresh database (or one being wiped by `pnpm data:generate`): customers, but no orders or clicks.
+    Empty tables still have date columns, cards still build, and "today" explains itself."""
+    empty = {k: v.iloc[0:0].copy() for k, v in shop.items()}
+    empty["customers"] = shop["customers"]
+    empty = {k: v.astype({c: "object" for c in v.columns if c.endswith("_at") or c in ("timestamp", "first_seen")})
+             if k != "customers" else v for k, v in empty.items()}     # what an empty SQL result looks like
+    from src.data_loader import _dates
+    for name, cols in {"orders": ["created_at"], "order_items": ["created_at"], "events": ["timestamp"],
+                       "devices": ["first_seen"], "wishlist": ["created_at"], "reviews": ["created_at"]}.items():
+        _dates(empty[name], *cols)
+    cards = F.build_features(empty, T)
+    assert len(cards) == 3 and (cards["orders_last_30"] == 0).all()
+    with pytest.raises(RuntimeError, match="data:generate"):
+        F.data_end(empty)

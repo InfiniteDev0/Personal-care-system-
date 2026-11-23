@@ -72,8 +72,10 @@ FEATURE_LABELS = {
 
 def data_end(data: dict) -> pd.Timestamp:
     """'Today' for the data: the latest moment anything happened."""
-    times = [data["orders"]["created_at"].max(), data["events"]["timestamp"].max()]
-    return max(pd.Timestamp(t) for t in times if pd.notna(t))
+    times = [t for t in (data["orders"]["created_at"].max(), data["events"]["timestamp"].max()) if pd.notna(t)]
+    if not times:
+        raise RuntimeError("The shop has no orders or clicks yet. Run `pnpm data:generate`, then `pnpm ml:train`.")
+    return max(pd.Timestamp(t) for t in times)
 
 
 def default_cutoff(data: dict) -> pd.Timestamp:

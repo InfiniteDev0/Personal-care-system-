@@ -68,6 +68,14 @@ def _sql(query: str, params: tuple | None = None, conn=None) -> pd.DataFrame:
     return df
 
 
+def _dates(df: pd.DataFrame, *cols: str) -> pd.DataFrame:
+    """Make sure date columns really are dates, even when the table is empty.
+    (An empty column has no values for pandas to guess from, and `.dt` would then fail.)"""
+    for col in cols:
+        df[col] = pd.to_datetime(df[col])
+    return df
+
+
 def _json_list(value) -> list:
     if value is None or (isinstance(value, float) and pd.isna(value)):
         return []
@@ -86,33 +94,34 @@ def customers() -> pd.DataFrame:
         df[col] = df[col].map(_json_list)
     for col in ("skin_type", "hair_type"):
         df[col] = df[col].map(lambda v: v.lower() if isinstance(v, str) else None)
-    return df
+    return _dates(df, "date_of_birth", "created_at", "last_login_at")
 
 
 def orders() -> pd.DataFrame:
-    return _sql("""
+    return _dates(_sql("""
         SELECT id AS order_id, order_number, user_id, status, subtotal, discount_amount, shipping_fee, total,
                retention_offer_id, device_type, created_at
-        FROM orders""")
+        FROM orders"""), "created_at")
 
 
 def order_items() -> pd.DataFrame:
-    return _sql("""
+    return _dates(_sql("""
         SELECT oi.order_id, o.user_id, o.status, o.created_at, oi.product_id, oi.sku, oi.product_name,
                oi.category, oi.sub_category, oi.variant_label, oi.unit_price, oi.quantity, oi.line_total
-        FROM order_items oi JOIN orders o ON o.id = oi.order_id""")
+        FROM order_items oi JOIN orders o ON o.id = oi.order_id"""), "created_at")
 
 
 def devices() -> pd.DataFrame:
-    return _sql("SELECT user_id, device_type, os, browser, first_seen, last_seen FROM user_devices")
+    return _dates(_sql("SELECT user_id, device_type, os, browser, first_seen, last_seen FROM user_devices"),
+                  "first_seen", "last_seen")
 
 
 def wishlist() -> pd.DataFrame:
-    return _sql("SELECT user_id, product_id, created_at FROM wishlist_items")
+    return _dates(_sql("SELECT user_id, product_id, created_at FROM wishlist_items"), "created_at")
 
 
 def cart() -> pd.DataFrame:
-    return _sql("SELECT user_id, product_id, sku, quantity, created_at FROM cart_items")
+    return _dates(_sql("SELECT user_id, product_id, sku, quantity, created_at FROM cart_items"), "created_at")
 
 
 # ---- MongoDB ------------------------------------------------------------------------------
@@ -143,21 +152,21 @@ def events() -> pd.DataFrame:
              "orderId": 1, "device": 1, "timestamp": 1})
     df = pd.DataFrame(list(cursor))
     if df.empty:
-        return pd.DataFrame(columns=EVENT_COLUMNS)
+        return _dates(pd.DataFrame(columns=EVENT_COLUMNS), "timestamp")
     df = df.rename(columns={"userId": "user_id", "sessionId": "session_id", "productId": "product_id",
                             "orderId": "order_id"})
     df["product_id"] = df["product_id"].map(lambda v: str(v) if v is not None and not pd.isna(v) else None)
-    return df.reindex(columns=EVENT_COLUMNS)
+    return _dates(df.reindex(columns=EVENT_COLUMNS), "timestamp")
 
 
 def reviews() -> pd.DataFrame:
     df = pd.DataFrame(list(_mongo().reviews.find({}, {"_id": 0, "productId": 1, "userId": 1, "rating": 1,
                                                        "createdAt": 1})))
     if df.empty:
-        return pd.DataFrame(columns=["product_id", "user_id", "rating", "created_at"])
+        return _dates(pd.DataFrame(columns=["product_id", "user_id", "rating", "created_at"]), "created_at")
     df = df.rename(columns={"productId": "product_id", "userId": "user_id", "createdAt": "created_at"})
     df["product_id"] = df["product_id"].astype(str)
-    return df
+    return _dates(df, "created_at")
 
 
 # ---- live lookups for ONE customer (used by the FastAPI server) -----------------------------
@@ -178,7 +187,7 @@ def user_signals(user_id: int) -> dict:
                           columns=["user_id", "type", "product_id", "timestamp"])
     if items.empty:
         items = pd.DataFrame(columns=["user_id", "status", "created_at", "product_id"])
-    return {"events": events, "order_items": items, "profile": profile}
+    return {"events": _dates(events, "timestamp"), "order_items": _dates(items, "created_at"), "profile": profile}
 
 
 def user_profile(user_id: int, conn=None) -> dict:
