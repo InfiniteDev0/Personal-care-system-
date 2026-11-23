@@ -63,7 +63,8 @@ PersonalCareSystem/
 - [x] Phase 4 — The dining room (done 2026-11-21)
 - [x] Phase 5 — Practice guests (done 2026-11-22)
 - [x] Phase 6 — The smart waiter (done 2026-11-22)
-- [ ] Phase 7 — Waiter meets kitchen ← **next**
+- [x] Phase 7 — Waiter meets kitchen (done 2026-11-23)
+- [ ] Phase 8 — Opening night ← **next**
 
 ## Build notes
 - **Ports:** web 3001, API 8082, ML 8002 (LuxuryShop uses 8080/8000; port 3000 is taken on this machine).
@@ -86,7 +87,7 @@ PersonalCareSystem/
   - Errors are always `{ error, message, status }` (`GlobalExceptionHandler`). Don't put `@Validated` on controllers.
   - Pricing (`service/Pricing`): per-size price − product discount; free delivery from KES 3,000, else KES 250.
   - Checkout = Mongo atomic stock `$inc` per SKU → MySQL `OrderWriter` `@Transactional` → release stock if MySQL fails. Admin cancel/refund returns stock after commit. COD payment stays PENDING until DELIVERED. M-Pesa stores only a masked phone.
-  - Visible products = LIVE + SOLD_OUT; buyable = LIVE. New admin products start DRAFT. `/similar` is a same-type fallback until Phase 7.
+  - Visible products = LIVE + SOLD_OUT; buyable = LIVE. New admin products start DRAFT. `/similar` = AI first, topped up by the same-type rule.
   - Tests (`pnpm test:api`, 8 tests) use the real local DBs and clean up by tag `test-mockmvc`. After manual API checks, remove any test devices/orders/clicks and restore stock.
   - For my own manual checks, run the jar from `apps/api` (`java -jar target/api-0.0.1-SNAPSHOT.jar`) and stop it with `taskkill /PID <pid> /T /F`.
 - **The dining room (Phase 4):** `apps/web` = shop under `src/app/(shop)/`, admin under `src/app/admin/` (`login` + `(panel)/` guarded by `requireAdmin`).
@@ -108,6 +109,16 @@ PersonalCareSystem/
   - Recommender: hybrid of collaborative + content + **profile** (skin/hair/concerns/departments) + popularity, blend picked on a practice window and stored INSIDE the model (`Recommender.blend`); never owned, hidden or sold out.
   - FastAPI on 8002, `X-API-Key` = `ML_API_KEY`; errors `{error, message, status}`; starts even without models (`/health` explains, endpoints 503). Startup ~16 s (scores everyone); recs ~0.15 s (one MySQL connection per request).
   - Notebooks `ml/notebooks/01-04`, rebuilt by `build_notebooks.py`; chart colours sage `#3f8a5c` + plum `#8a4fb0` (validated pair).
+
+- **Waiter meets kitchen (Phase 7):** every endpoint in `apps/api/README.md` ("Admin · AI"); `ml/MlClient` is the ONLY Java class that calls Python.
+  - `MlClient` returns `Optional` (1 s connect / 2 s answer for shop pages, 90 s for admin jobs, 30 s break after a failure). Fallbacks: best sellers (`personal: false`), same-type similar items. Settings `app.ml.*` in `application.properties`.
+  - Churn: `ChurnService` runs `/refresh` + `/predict-churn` and saves a snapshot in `churn_predictions` (shared `predicted_at`, readable `top_factors`); every 6 h (hourly check, first 40 s after start) or **Rescore now** (`POST /api/admin/churn/run`). Admin pages read MySQL only.
+  - Offers: `RetentionService`, `CARE-XXXXXXXX`, 5–50 %, 1–60 days, one waiting code per customer; checkout redeems; hourly expiry job.
+  - Dashboard churn rate = real: of customers who bought before 60 days ago, share with no order since (≈ 40 %).
+  - Web: home "Recommended for you" carousel (`?ref=rec&pos=N` → RECOMMENDATION_CLICK; RECOMMENDATION_VIEW on render), `?ref=similar` on "You may also like", offer banner + code prefilled at checkout. Admin: `/admin/churn` (tick + send codes), `/admin/models` (Model Health), risk on the customer list/page, churn card on the dashboard. Chart colours in `lib/chart-colors.ts` (sage + plum, validated).
+  - Java tests use `TestSettings` (AI pointed at a closed port, scheduled scoring off): 14 pass. Python: 50.
+  - Python `/model-metrics` returns the full `metrics.json` sections + `test`; timestamps end in `Z` (UTC).
+  - After manual checks: delete test `retention_offers`, non-`gen-` devices/clicks of the test customer, then Rescore.
 
 ## Rules
 - Never commit `.env`, secrets, `node_modules`, `.next`, `target/`, `.venv`, `uploads/`, `*.pkl`.

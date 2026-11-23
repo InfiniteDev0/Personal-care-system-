@@ -54,8 +54,12 @@ single card.
 - **Phase 6 (training):** features from before T, labels from the 60 days after T. Train on 75% of the
   customers, test on the 25% the model has never seen, and report Accuracy, Precision, Recall, F1 and
   ROC-AUC (`docs/algorithm-rationale.md`).
-- **Live (the ML server, Phase 7):** the same features computed up to **now**, predicting the next 60 days.
-  The admin sees each customer's risk as **HIGH (≥ 0.65) / MEDIUM (≥ 0.35) / LOW**, with the top three reasons.
+- **Live (Phase 7):** the same features computed up to **now**, predicting the next 60 days. The Java API saves
+  every customer's score in MySQL `churn_predictions` every 6 hours (or on **Rescore now**). The admin sees each
+  customer's risk as **HIGH (≥ 0.65) / MEDIUM (≥ 0.35) / LOW** with the top three reasons, and can send a
+  `CARE-` retention code.
+- **The dashboard's churn rate** is the same definition looking backwards: of the customers who had bought before
+  60 days ago, the share with no paid order since (≈ 40 % on the practice data, matching the training labels).
 
 ## Where the pattern comes from (for the report)
 

@@ -2,12 +2,12 @@
 
 The **kitchen** of Dewlane: a **Java 17 / Spring Boot 4.1** REST API. The Next.js site (`apps/web`) calls it
 for everything; it stores accounts, bags and orders in **MySQL** and the catalogue, reviews and clickstream in
-**MongoDB**. In Phase 7 it also calls the Python AI service.
+**MongoDB**, and it calls the Python AI service for churn risk and recommendations.
 
 ```
 Browser ─► Next.js :3001 ──(JWT)──► Spring Boot :8082 /api/** ─┬─► MySQL   users, devices, wishlist, bag, orders, payments
                                                                 ├─► MongoDB products, categories, reviews, clickstream
-                                                                └─► FastAPI :8002 (Phase 7: churn + recommendations)
+                                                                └─► FastAPI :8002 (X-API-Key) churn risk, recommendations, similar items
 ```
 
 ## Run it
@@ -39,7 +39,8 @@ In Swagger: run `POST /api/auth/login` with a demo login, copy the `token`, clic
 | `dto` | request and response records (never the password hash) | order tickets |
 | `security` | BCrypt, JWT issue/check, the access rules | the bouncer and wristbands |
 | `exception` | one JSON error shape `{ error, message, status }` for everything | the complaints desk |
-| `config` | Swagger, JWT settings | the house settings |
+| `config` | Swagger, JWT and AI settings, the scheduler | the house settings |
+| `ml` | `MlClient`: the only class that calls the Python AI server | the phone line to the smart waiter |
 
 ### Key decisions
 - **One stateless door.** Every request carries a JWT (`Authorization: Bearer …`) or comes in as a guest. The
@@ -59,6 +60,19 @@ In Swagger: run `POST /api/auth/login` with a demo login, copy the `token`, clic
 - **Clickstream.** The site logs VIEW / SEARCH / recommendation events via `POST /api/events`; the services log
   ADD_TO_CART, REMOVE_FROM_CART, WISHLIST and PURCHASE themselves. A failed log never breaks the shopper's action.
 - **Devices.** Login records the device from the `User-Agent` and the site's `X-Device-Id` ("devices registered").
+- **The AI never breaks the shop (Phase 7).** `MlClient` sends `X-API-Key` (`ML_API_KEY` in `.env`) and returns an
+  `Optional`: shop pages wait at most 1 s to connect + 2 s to answer, then fall back (best sellers for "Recommended
+  For You", the same-department rule for "similar"). After a failure, shop pages skip the AI for 30 s. Admin jobs
+  may wait up to 90 s.
+- **Churn scores are stored, not fetched per page.** A scoring run asks Python to `/refresh` (re-read the shop),
+  then `/predict-churn` for everyone, and saves one snapshot in `churn_predictions` (one shared `predicted_at`,
+  readable reasons in `top_factors`). It runs when the latest run is older than 6 h (checked hourly, first check
+  40 s after start-up) or on **Rescore now**. Admin pages read MySQL only, so they work while the AI is off.
+  Runs older than 30 days are deleted.
+- **Retention codes.** `CARE-XXXXXXXX` (no 0/O/1/I/L), 5–50 % off the products, valid 1–60 days, one waiting code
+  per customer, linked to the churn score that triggered it. Checkout redeems it; an hourly job expires old ones.
+- **Churn rate on the dashboard** is what really happened: of the customers who had bought before 60 days ago,
+  the share with no order since. The AI's forecast (HIGH/MEDIUM counts) sits next to it.
 
 ## REST API
 
@@ -78,7 +92,7 @@ Optional headers the site sends: `X-Device-Id` (login/register), `X-Session-Id` 
 |---|---|---|---|
 | GET | `/api/store/products` | 🔓 | Browse. Filters: `category`, `subCategory`, `skinType`, `hairType`, `concern`, `flag` (e.g. vegan), `isNew`, `isBestSeller`, `minPrice`, `maxPrice`, `q` (text search over name, ingredients, concerns…). `sort` = newest, price_asc, price_desc, rating, popular, relevance. `page` (from 0), `size` |
 | GET | `/api/store/products/{slug}` | 🔓 | Product page: every size with price and stock, ingredients, how to use, specs, ratings |
-| GET | `/api/store/products/{id}/similar?k=6` | 🔓 | Similar products (same type first; the AI takes over in Phase 7) |
+| GET | `/api/store/products/{id}/similar?k=6` | 🔓 | You may also like: the AI's similar items, topped up with same-type products if the AI is off |
 | GET | `/api/store/categories` | 🔓 | The 5 departments and their sub-categories |
 | GET | `/api/store/products/{id}/reviews` | 🔓 | Reviews, newest first |
 | POST | `/api/store/products/{id}/reviews` | 🔑 | `{ rating 1-5, title?, comment? }`; one per product; "verified purchase" checked in MySQL |
@@ -100,6 +114,9 @@ Optional headers the site sends: `X-Device-Id` (login/register), `X-Session-Id` 
 | GET | `/api/orders` | 🔑 | My orders, newest first |
 | GET | `/api/orders/{id}` | 🔑 | One of my orders (someone else's id → 404) |
 | POST | `/api/events` | 🔓 | Log a click `{ type, sessionId, productId?, category?, query?, page?, source?, personal?, position? }` |
+| GET | `/api/recommendations?k=8` | 🔑 | Recommended For You: `{ personal, coldStart, modelVersion, items: [{ product, becauseName }] }` (best sellers with `personal: false` when the AI is off) |
+| GET | `/api/user/offers` | 🔑 | My retention codes that can still be used |
+| POST | `/api/user/offers/{id}/seen` | 🔑 | Hide the offer banner (the code still works) |
 
 ### Admin
 | Method | Path | | What it does |
@@ -112,13 +129,22 @@ Optional headers the site sends: `X-Device-Id` (login/register), `X-Session-Id` 
 | DELETE | `/api/admin/products/{id}` | 👑 | Delete + its reviews, bag and wishlist rows |
 | PUT | `/api/admin/products/{id}/variants/{sku}/stock` | 👑 | Set stock `{ stock }` |
 | GET | `/api/admin/inventory` | 👑 | Every size's stock, lowest first (`atOrBelow`, `category`); level OUT / LOW (≤10) / OK |
-| GET | `/api/admin/customers` | 👑 | Customers with orders, spend, last order, devices (`q`, pages) |
-| GET | `/api/admin/customers/{id}` | 👑 | Full profile + orders |
+| GET | `/api/admin/customers` | 👑 | Customers with orders, spend, last order, devices, churn risk (`q`, pages) |
+| GET | `/api/admin/customers/{id}` | 👑 | Full profile + orders + latest churn score with reasons + retention codes |
 | GET | `/api/admin/orders` | 👑 | All orders (`status`, `q`, pages) |
 | GET | `/api/admin/orders/{id}` | 👑 | One order |
 | PATCH | `/api/admin/orders/{id}/status` | 👑 | PAID → PROCESSING → SHIPPED → DELIVERED; CANCELLED / REFUNDED return the stock |
 
-Phase 7 adds churn scores, retention offers and model metrics under `/api/admin`.
+### Admin · AI (Phase 7)
+| Method | Path | | What it does |
+|---|---|---|---|
+| GET | `/api/admin/churn` | 👑 | Customers by churn risk, riskiest first, with reasons, orders, spend and any waiting code (`risk` = HIGH/MEDIUM/LOW/ALL, `q`, pages) |
+| GET | `/api/admin/churn/summary` | 👑 | The latest scoring run: when, model, counts per level |
+| POST | `/api/admin/churn/run` | 👑 | Rescore everyone now (503 with a reason if the AI server is off) |
+| POST | `/api/admin/offers` | 👑 | Send codes `{ userIds, percentOff 5-50, validDays 1-60, message? }` → who got which code, who was skipped and why |
+| GET | `/api/admin/offers` | 👑 | Retention codes, newest first (`status`, pages) |
+| POST | `/api/admin/offers/{id}/cancel` | 👑 | Cancel a waiting code |
+| GET | `/api/admin/models` | 👑 | Model Health: AI server status, the full scorecards, the scores saved in `model_metrics`, the latest run, offer results |
 
 ## Tests
 
@@ -127,3 +153,9 @@ login works and never returns the hash · wrong password → 401 · guest 401 / 
 browse by skin type + concern · M-Pesa checkout lowers stock, numbers the order `DW-…`, masks the phone, empties the bag,
 then an admin cancel returns the stock and a cancelled order can't be shipped · can't add more than the stock ·
 sign-up rules (weak password, duplicate email) and the beauty profile.
+
+`AiFlowTests` runs with the AI server **switched off** (`TestSettings` points it at a closed port, scheduled scoring off):
+Recommended For You falls back to buyable best sellers · similar items still come back and never include the product ·
+Rescore now answers 503 with a reason while Model Health still loads · retention codes: one per customer, the admin is
+skipped, the customer sees it, 80 % is refused, customers can't send codes, a cancelled code disappears.
+`ChurnReasonTest` checks the reasons read naturally (whole days, %, KES). 14 tests in total.

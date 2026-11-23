@@ -60,8 +60,13 @@ says why and the AI endpoints answer 503.
 | `POST /predict-churn` | `{"user_ids": [1005]}`, `{}` (everyone with an order) or `{"risk_levels": ["HIGH"]}` | probability, HIGH/MEDIUM/LOW, top 3 reasons, highest risk first |
 | `POST /get-recommendations` | `{"user_id": 1005, "k": 10}` | products with a score and the "because" product, `cold_start`, `source: live` |
 | `GET /similar-items` | `?product_id=6760d1000000000000000104&k=8` | similar products in stock |
-| `GET /model-metrics` | | churn + recommender scorecards for the admin |
+| `GET /model-metrics` | | the full churn + recommender scorecards (`metrics.json`) plus `test` = the chosen model's hidden-test scores |
 | `POST /refresh` | | reload the models, rescore everyone |
+
+### Who calls it (Phase 7)
+Only the Java API (`apps/api`, `ml/MlClient`). It rescores everyone into MySQL `churn_predictions` every 6 hours
+or when the admin presses **Rescore now** (`/refresh` then `/predict-churn`), and asks for recommendations and
+similar items live while a shopper browses. If this server is off, the shop shows best sellers instead.
 
 ## Phase 5: practice guests (`data_generation/`)
 
