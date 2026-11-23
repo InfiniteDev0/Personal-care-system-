@@ -72,6 +72,11 @@ async def validation_error(request: Request, exc: RequestValidationError):
 
 # ---- endpoints --------------------------------------------------------------------------------
 
+def _utc(ts) -> str:
+    """The databases keep times in UTC without saying so; add the "Z" so browsers don't read it as local time."""
+    return ts.isoformat(timespec="seconds") + ("Z" if ts.tzinfo is None else "")
+
+
 @app.get("/health", response_model=Health, tags=["status"])
 def health():
     """The 'we're open' sign. Needs no API key."""
@@ -79,7 +84,7 @@ def health():
            "models_loaded": store.ready, "problem": store.problem}
     if store.ready:
         out |= {"churn_model": store.churn["version"], "recommender_model": store.rec_bundle["version"],
-                "data_as_of": store.as_of.isoformat(timespec="seconds"), "customers_scored": len(store.scores)}
+                "data_as_of": _utc(store.as_of), "customers_scored": len(store.scores)}
     return out
 
 
@@ -95,7 +100,7 @@ def predict_churn(req: ChurnRequest):
         found = [p for p in found if p.get("risk_level") in req.risk_levels]
     found.sort(key=lambda p: -(p.get("churn_probability") or -1))
     return {"model_version": store.churn["version"], "model": store.churn["model"],
-            "scored_as_of": store.as_of.isoformat(timespec="seconds"), "thresholds": store.churn["thresholds"],
+            "scored_as_of": _utc(store.as_of), "thresholds": store.churn["thresholds"],
             "count": len(found), "predictions": found, "not_found": not_found}
 
 
@@ -118,27 +123,13 @@ def similar_items(product_id: str = Query(pattern=r"^[0-9a-f]{24}$", description
 
 @app.get("/model-metrics", dependencies=keyed, tags=["status"])
 def model_metrics():
-    """The scorecards saved by `pnpm ml:train` (for the admin's Model Health page)."""
+    """The full scorecards saved by `pnpm ml:train` (metrics.json) for the admin's Model Health page,
+    plus `test` = the chosen model's scores on its hidden test, as a shortcut."""
     m = store.metrics
     churn, rec = m.get("churn", {}), m.get("recommender", {})
-    chosen = churn.get("results", {}).get(churn.get("model"), {})
     return {
-        "churn": {
-            "version": churn.get("version"), "trained_at": churn.get("trained_at"), "model": churn.get("model"),
-            "cutoff": churn.get("cutoff"), "customers": churn.get("customers"),
-            "test_customers": churn.get("test_customers"), "churn_rate": churn.get("churn_rate"),
-            "risk_thresholds": churn.get("risk_thresholds"), "risk_level_churn_rate": churn.get("risk_level_churn_rate"),
-            "test": chosen.get("test"), "cross_validation": chosen.get("cv_mean"),
-            "confusion": chosen.get("confusion_test"), "importance": churn.get("importance"),
-            "baseline": churn.get("results", {}).get("baseline_recency_rule"),
-            "all_models": {k: v.get("test") for k, v in churn.get("results", {}).items()},
-        },
-        "recommender": {
-            "version": rec.get("version"), "trained_at": rec.get("trained_at"), "model": rec.get("model"),
-            "split": rec.get("split"), "test_customers": rec.get("test_customers"), "blend": rec.get("blend"),
-            "test": rec.get("results", {}).get(rec.get("model")), "all_methods": rec.get("results"),
-            "cold_start": rec.get("cold_start_results"),
-        },
+        "churn": {**churn, "test": churn.get("results", {}).get(churn.get("model"), {}).get("test")},
+        "recommender": {**rec, "test": rec.get("results", {}).get(rec.get("model"))},
     }
 
 

@@ -95,3 +95,6 @@ def test_model_metrics_has_the_spec_numbers(client):
     m = call(client, "get", "/model-metrics").json()
     assert set(m["churn"]["test"]) >= {"accuracy", "precision", "recall", "roc_auc"}
     assert "precision_at_5" in m["recommender"]["test"]
+    # the full scorecards too (the admin Model Health page draws the contest and the cold-start table)
+    assert "logistic_regression" in m["churn"]["results"] and "cv_std" in m["churn"]["results"]["logistic_regression"]
+    assert "hybrid" in m["recommender"]["results"] and "cold_start_results" in m["recommender"]
