@@ -32,3 +32,6 @@ uploads/
 Thumbs.db
 *.log
 .vscode/
+
+# Word lock files
+~$*

@@ -15,6 +15,8 @@
     "db:mongo": "mongosh --quiet --file database/mongodb/init.js && mongosh --quiet --file database/mongodb/seed.js",
     "db:export": "ml\\.venv\\Scripts\\python database\\export\\export.py",
     "db:restore": "powershell -ExecutionPolicy Bypass -File database\\export\\restore.ps1",
+    "docs:diagrams": "node docs/report/render-diagrams.mjs",
+    "docs:report": "node docs/report/build-report.mjs && powershell -ExecutionPolicy Bypass -File docs/report/finish.ps1",
     "data:generate": "cd ml && .venv\\Scripts\\python -m data_generation.generate",
     "data:wipe": "cd ml && .venv\\Scripts\\python -m data_generation.generate --wipe-only",
     "ml:setup": "py -3.14 -m venv ml\\.venv && ml\\.venv\\Scripts\\python -m pip install -r ml\\requirements.txt",
@@ -23,7 +25,10 @@
     "ml:test": "cd ml && .venv\\Scripts\\python -m pytest"
   },
   "devDependencies": {
-    "concurrently": "^10.0.7"
+    "concurrently": "^10.0.7",
+    "docx": "^9.16.0",
+    "mermaid": "11.17.2",
+    "puppeteer-core": "23.11.1"
   },
   "packageManager": "pnpm@11.10.0"
 }
