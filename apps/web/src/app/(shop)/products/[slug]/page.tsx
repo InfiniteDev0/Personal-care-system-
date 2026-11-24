@@ -57,7 +57,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const p = await load(slug);
   const user = await getUser("shop");
   const [reviews, similar, saved] = await Promise.all([
-    tryApi<Review[]>(`/store/products/${p.id}/reviews`, { as: "guest" }),
+    tryApi<Review[]>(`/store/products/${p.id}/reviews`, { as: user ? "shop" : "guest" }), // shop: marks my own review
     tryApi<ProductSummary[]>(`/store/products/${p.id}/similar`, { as: "guest", query: { k: 4 } }),
     savedIds(),
   ]);
@@ -184,7 +184,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
             </ul>
           )}
           <div className="mt-6">
-            {user ? <ReviewForm productId={p.id} /> : (
+            {user && allReviews.some((r) => r.mine) ? (
+              <p className="card p-5 text-sm text-stone">Thank you, {user.name.split(" ")[0]}! You&apos;ve reviewed this product.</p>
+            ) : user ? <ReviewForm productId={p.id} /> : (
               <p className="text-sm text-stone"><Link href={`/login?next=/products/${p.slug}`} className="font-semibold text-sage-deep underline">Sign in</Link> to write a review.</p>
             )}
           </div>

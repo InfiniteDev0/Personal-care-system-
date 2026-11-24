@@ -90,6 +90,23 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                 <div className="flex justify-between"><dt className="text-stone">Member since</dt><dd>{shortDate(profile.memberSince)}</dd></div>
                 {profile.city && <div className="flex justify-between"><dt className="text-stone">City</dt><dd>{profile.city}</dd></div>}
               </dl>
+              <div className="mt-5 border-t border-line pt-4">
+                <h3 className="text-sm font-semibold">
+                  Devices you shop from <span className="font-normal text-stone">({profile.devicesRegistered})</span>
+                </h3>
+                {profile.devices.length === 0 ? (
+                  <p className="mt-2 text-sm text-stone">We note a device each time you sign in.</p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5 text-sm">
+                    {profile.devices.map((d, i) => (
+                      <li key={i} className="flex justify-between gap-3">
+                        <span>{label(d.type)}{d.os ? ` · ${d.os}` : ""}{d.browser ? ` · ${d.browser}` : ""}</span>
+                        <span className="shrink-0 text-stone">last {shortDate(d.lastSeen)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
               <Link href="/account?tab=profile" className="btn-soft mt-5 w-full">Edit profile</Link>
             </section>
           </div>

@@ -33,9 +33,10 @@ public class ReviewService {
     private final OrderRepository orders;
     private final MongoTemplate mongo;
 
-    public List<ReviewResponse> forProduct(String productId) {
+    /** viewerId = the signed-in shopper (null for a guest), used only to mark their own review. */
+    public List<ReviewResponse> forProduct(String productId, Long viewerId) {
         Product p = catalog.requireVisible(productId);
-        return reviews.findByProduct(new ObjectId(p.getId())).stream().map(ReviewResponse::from).toList();
+        return reviews.findByProduct(new ObjectId(p.getId())).stream().map(r -> ReviewResponse.from(r, viewerId)).toList();
     }
 
     public ReviewResponse add(Long userId, String productId, ReviewRequest req) {
@@ -57,7 +58,7 @@ public class ReviewService {
         r.setCreatedAt(Instant.now());
         Review saved = reviews.save(r);
         refreshRatings(pid);
-        return ReviewResponse.from(saved);
+        return ReviewResponse.from(saved, userId);
     }
 
     /** Keeps the product's ratings summary (average, count) in step with its reviews. */

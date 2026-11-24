@@ -94,7 +94,7 @@ Optional headers the site sends: `X-Device-Id` (login/register), `X-Session-Id` 
 | GET | `/api/store/products/{slug}` | 🔓 | Product page: every size with price and stock, ingredients, how to use, specs, ratings |
 | GET | `/api/store/products/{id}/similar?k=6` | 🔓 | You may also like: the AI's similar items, topped up with same-type products if the AI is off |
 | GET | `/api/store/categories` | 🔓 | The 5 departments and their sub-categories |
-| GET | `/api/store/products/{id}/reviews` | 🔓 | Reviews, newest first |
+| GET | `/api/store/products/{id}/reviews` | 🔓 | Reviews, newest first (`mine: true` on the signed-in shopper's own review; never a user id) |
 | POST | `/api/store/products/{id}/reviews` | 🔑 | `{ rating 1-5, title?, comment? }`; one per product; "verified purchase" checked in MySQL |
 
 ### Customer
@@ -158,4 +158,4 @@ sign-up rules (weak password, duplicate email) and the beauty profile.
 Recommended For You falls back to buyable best sellers · similar items still come back and never include the product ·
 Rescore now answers 503 with a reason while Model Health still loads · retention codes: one per customer, the admin is
 skipped, the customer sees it, 80 % is refused, customers can't send codes, a cancelled code disappears.
-`ChurnReasonTest` checks the reasons read naturally (whole days, %, KES). 14 tests in total.
+`ChurnReasonTest` checks the reasons read naturally (whole days, %, KES); `ReviewResponseTest` checks a review is `mine` only for its author. 15 tests in total.

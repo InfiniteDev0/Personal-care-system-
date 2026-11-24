@@ -98,6 +98,8 @@ export type Review = {
   comment: string | null;
   verifiedPurchase: boolean;
   createdAt: string;
+  /** true on the signed-in shopper's own review */
+  mine: boolean;
 };
 
 export type CartLine = {

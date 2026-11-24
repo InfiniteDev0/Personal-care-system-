@@ -70,10 +70,10 @@ public class StoreController {
         return catalog.categories();
     }
 
-    @Operation(summary = "Reviews for a product, newest first")
+    @Operation(summary = "Reviews for a product, newest first (mine = true on the signed-in shopper's own review)")
     @GetMapping("/products/{id}/reviews")
-    public List<ReviewResponse> reviews(@PathVariable String id) {
-        return reviews.forProduct(id);
+    public List<ReviewResponse> reviews(@AuthenticationPrincipal AuthUser me, @PathVariable String id) {
+        return reviews.forProduct(id, me == null ? null : me.id());
     }
 
     @Operation(summary = "Review a product 1-5 stars (one review per product)")
