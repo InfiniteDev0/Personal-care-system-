@@ -39,7 +39,7 @@ Open http://localhost:3001 (shop) or http://localhost:3001/admin (admin). Demo l
 | [Developer's Guide](docs/developer-guide.md) | install, run, every module, how to extend and test |
 | [Architecture](docs/diagrams/architecture.md) · [ER diagram](docs/diagrams/er-diagram.md) · [Use cases](docs/diagrams/use-case.md) · [Sequence diagrams](docs/diagrams/sequence-diagrams.md) | system design |
 | [Algorithm rationale](docs/algorithm-rationale.md) · [Churn definition](docs/churn-definition.md) | why these models, with the numbers |
-| [Test cases](docs/test-cases.md) | 14 Java, 50 Python and 40 end-to-end test cases with results |
+| [Test cases](docs/test-cases.md) | 15 Java, 50 Python and 40 end-to-end test cases, all passing |
 | [Database export](database/export/README.md) | SQL dump + MongoDB schemas and documents |
 
 ## Folders

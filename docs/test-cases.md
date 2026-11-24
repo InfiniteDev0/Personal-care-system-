@@ -6,7 +6,7 @@ Dewlane is tested at three levels, like a restaurant inspection: the **recipes**
 
 | Level | Tool | Where | How many | Run |
 |---|---|---|---|---|
-| Java unit + API flow | JUnit 5, Spring MockMvc | `apps/api/src/test` | 14 | `pnpm test:api` |
+| Java unit + API flow | JUnit 5, Spring MockMvc | `apps/api/src/test` | 15 | `pnpm test:api` |
 | Python unit + API | pytest, FastAPI TestClient | `ml/tests` | 50 (some run once per input, e.g. every endpoint × no key / wrong key) | `pnpm ml:test` |
 | End to end (manual / browser) | Microsoft Edge | this document, section 3 | 40 | by hand, or driven over CDP |
 
@@ -36,6 +36,7 @@ shop keeps working when the Python server is off.
 | JT-12 | `AiFlowTests.retentionOfferLoop` | admin sends a code; duplicates and the admin are skipped; the customer sees it; a second code is refused; bad percent is 400; customers can't send; a cancelled code disappears | Retention workflow |
 | JT-13 | `ChurnReasonTest.reasonsReadNaturally` | the AI's reasons become sentences: whole days, %, KES | Churn monitoring |
 | JT-14 | `ChurnReasonTest.riskFilter` | the HIGH/MEDIUM/LOW/ALL filter works in any letter case | Churn filter |
+| JT-15 | `ReviewResponseTest.mineOnlyForTheAuthor` | a review is marked `mine` only for its author, never for guests or other shoppers | Reviews, privacy |
 
 ## 2. Python tests (`pnpm ml:test`)
 
@@ -69,12 +70,12 @@ Logins are in the [User Guide](user-guide.md#12-demo-accounts).
 | TC-11 | Recommended For You | Logged in, open the home page | "Recommended for you, Wanjiru" · "Picked for you by Dewlane AI": 8 products not already bought, most with "Because you liked …" |
 | TC-12 | Similar items | On a product page scroll down | "You may also like": other products, never the same one |
 | TC-13 | Add to bag | Pick a size → Add to bag | Toast; bag count +1; bag shows size, price, delivery fee |
-| TC-14 | Stock limit | Raise the quantity above the stock | "Only N left of … (size)" |
+| TC-14 | Stock limit | On a size with ≤ 10 left, press **+** until it stops, add to bag, then add 1 more | **+** stops at the stock; the extra add is refused: "Only N left of … (size)" |
 | TC-15 | Free delivery | Bag total ≥ KES 3,000 | Delivery KES 0 |
 | TC-16 | Wishlist | Tap the heart on a card | Heart fills; product appears on `/wishlist` |
 | TC-17 | Checkout M-Pesa | Checkout → M-Pesa `0712345678` → Place order | Order `DW-2026-…` PAID, phone shown masked, bag empty, stock lower |
 | TC-18 | Checkout card / cash | Repeat with card (last 4 digits) and cash on delivery | Card: PAID; cash: payment PENDING |
-| TC-19 | Bad M-Pesa number | Enter `12345` | "must be a Kenyan mobile number" |
+| TC-19 | Bad M-Pesa number | Enter `12345` | The browser stops the form at the field (pattern check); if sent anyway, the API answers "must be a Kenyan mobile number" |
 | TC-20 | Order history | Account → Orders → open the order | Lines, sizes, prices, totals, payment, status |
 | TC-21 | Edit profile | Account → change city and concerns → Save | Saved; tenure and devices shown |
 | TC-22 | Review a bought product | Product page → write a 5-star review | Review shows with "Verified purchase"; a second review is refused |
@@ -111,6 +112,63 @@ Logins are in the [User Guide](user-guide.md#12-demo-accounts).
 
 | Suite | Date | Result |
 |---|---|---|
-| Java (`pnpm test:api`) | 23 Nov 2026 | ✅ 14 / 14 passed (BUILD SUCCESS) |
+| Java (`pnpm test:api`) | 24 Nov 2026 | ✅ 15 / 15 passed (BUILD SUCCESS) |
 | Python (`pnpm ml:test`) | 23 Nov 2026 | ✅ 50 / 50 passed |
-| Manual TC-01 … TC-40 | rehearsal | to be recorded in the demo rehearsal |
+| End to end TC-01 … TC-40 | 24 Nov 2026 | ✅ 40 / 40 passed |
+
+### 4.1 End-to-end rehearsal (24 Nov 2026)
+
+Run on the **compiled** build (`api-0.0.1-SNAPSHOT.jar`, `next start`) with the exported data, in Microsoft Edge
+(headless, driven over the DevTools protocol so every step is repeatable), TC-38 and TC-35 with the AI server
+stopped. Screenshots: [`docs/screenshots/`](screenshots/). Afterwards `pnpm db:restore` put the data back.
+
+| ID | Test case | Result | What was observed |
+|---|---|---|---|
+| TC-01 | Register with a profile | ✅ Pass | logged in |
+| TC-02 | Weak password refused | ✅ Pass | "must contain a letter and a number" |
+| TC-03 | Duplicate email refused | ✅ Pass | "An account with this email already exists" |
+| TC-04 | Log in | ✅ Pass | home greets Wanjiru |
+| TC-05 | Wrong password | ✅ Pass | "Invalid email or password" |
+| TC-06 | Private pages need a login | ✅ Pass | guest /bag → /login |
+| TC-07 | Browse a department | ✅ Pass | 8 skincare products |
+| TC-08 | Filter by price, skin type, concern, tag | ✅ Pass | 1 products, all match |
+| TC-09 | Search | ✅ Pass | results + friendly empty state |
+| TC-10 | Product detail | ✅ Pass | sizes, ingredients, how to use, reviews |
+| TC-11 | Recommended For You | ✅ Pass | PICKED FOR YOU BY DEWLANE AI, 16 links |
+| TC-12 | Similar items | ✅ Pass | 8 similar, never itself |
+| TC-13 | Add to bag | ✅ Pass | toast, bag line, KES 250 delivery |
+| TC-14 | Stock limit | ✅ Pass | + stops at 10; extra add: "Only 10 left of Sandalwood Dusk Eau de Parfum (100 ml)" |
+| TC-15 | Free delivery | ✅ Pass | bag ≥ KES 3,000 → delivery Free |
+| TC-16 | Wishlist | ✅ Pass | heart → on /wishlist |
+| TC-17 | Checkout M-Pesa | ✅ Pass | DW-2026-003585 paid, phone masked, stock 42→41, bag empty |
+| TC-18 | Checkout card / cash | ✅ Pass | card PAID (…4242), cash PENDING |
+| TC-19 | Bad M-Pesa number | ✅ Pass | browser blocks the field |
+| TC-20 | Order history | ✅ Pass | 3 new orders listed with detail |
+| TC-21 | Edit profile | ✅ Pass | city saved; tenure + devices shown |
+| TC-22 | Review a bought product | ✅ Pass | Verified purchase; the form is replaced by a thank-you (one review per product) |
+| TC-23 | Retention code | ✅ Pass | CARE-DSVGP8VB prefilled and applied |
+| TC-24 | Admin login only for admins | ✅ Pass | customer refused ("ADMIN PORTAL"); admin in |
+| TC-25 | Customer can't open admin | ✅ Pass | shop login ≠ admin login |
+| TC-26 | Dashboard | ✅ Pass | 40% |
+| TC-27 | Chart table view | ✅ Pass | Show as table opens the numbers |
+| TC-28 | Add a product | ✅ Pass | DRAFT, hidden from the shop |
+| TC-29 | Update price / stock | ✅ Pass | DW-FRG-401-100ML → 77, shop shows 77 |
+| TC-30 | Order status | ✅ Pass | Processing → Shipped → Delivered; cash now PAID |
+| TC-31 | Cancel returns stock | ✅ Pass | CANCELLED + REFUNDED, stock 39 → 40 |
+| TC-32 | Churn list | ✅ Pass | 20 rows, 97% → 93% |
+| TC-33 | Send retention codes | ✅ Pass | 2 codes sent; those rows can't be ticked |
+| TC-34 | Rescore now | ✅ Pass | Scored 454 customers: 142 high, 93 medium, 219 low risk. |
+| TC-35 | Rescore with AI off | ✅ Pass | "Couldn't score customers: the AI server didn't answer at http://127.0.0.1:8002 (is pnpm de"; last scores kept |
+| TC-36 | Model health | ✅ Pass | all spec metrics shown |
+| TC-37 | Customer page | ✅ Pass | profile, orders, risk, code sent |
+| TC-38 | AI off, shop still works | ✅ Pass | "Popular right now" in 2647 ms |
+| TC-39 | Passwords and tokens are safe | ✅ Pass | 504/504 users have 60-char `$2a$10$` BCrypt hashes; `dw_token` and `dw_admin` are http-only |
+| TC-40 | AI key required | ✅ Pass | no key and wrong key → 401 "Missing or wrong X-API-Key header." |
+
+### 4.2 Problems the rehearsal found (and fixed)
+
+| Found by | Problem | Fix |
+|---|---|---|
+| TC-21 | The account page showed tenure but **not the devices** the SRS asks for ("total devices registered") | a "Devices you shop from (N)" list on the account overview |
+| TC-22 | After reviewing, the review form was still offered (a second post was refused by the API) | reviews carry `mine: true` for the signed-in shopper; the form becomes a thank-you. New Java test `ReviewResponseTest` (15 Java tests now) |
+| restore | `pnpm db:restore` printed the seed hint "Next: mongosh --file database/mongodb/seed.js" in the middle | the hint is hidden during a restore |

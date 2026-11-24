@@ -118,7 +118,7 @@ pnpm dev              # web :3001, api :8082, ml :8002 together (coloured logs)
 |---|---|
 | `pnpm dev:web` / `dev:api` / `dev:ml` | start one part |
 | `pnpm build:web` / `build:api` | production build / `target/api-0.0.1-SNAPSHOT.jar` |
-| `pnpm test:api` / `ml:test` | Java tests (14) / Python tests (50) |
+| `pnpm test:api` / `ml:test` | Java tests (15) / Python tests (50) |
 | `pnpm db:export` / `db:restore` | write / load `database/export` |
 | `pnpm data:generate` / `data:wipe` | regenerate / remove the practice data |
 | `pnpm ml:train` | retrain after new data, then restart `dev:ml` (or `POST /refresh`) |
@@ -277,7 +277,7 @@ the committed one, then restart `pnpm dev:ml`. Update `docs/algorithm-rationale.
 
 | Suite | Command | Notes |
 |---|---|---|
-| Java (14) | `pnpm test:api` | MockMvc through the real security and both local databases; puts everything back; the AI is pointed at a closed port (`TestSettings`) |
+| Java (15) | `pnpm test:api` | MockMvc through the real security and both local databases; puts everything back; the AI is pointed at a closed port (`TestSettings`) |
 | Python (50) | `pnpm ml:test` | generator rules, leakage guard, model quality, recommender rules, API contract |
 | End to end (40 cases) | by hand | [`docs/test-cases.md`](test-cases.md) |
 

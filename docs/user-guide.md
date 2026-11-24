@@ -47,6 +47,8 @@ shopping history. Their shared password is set by whoever installed Dewlane (`GE
 - **Second row:** *Shop all* and the five departments.
 - **Footer:** departments and help links.
 
+![The Dewlane home page](screenshots/shop-01-home.png)
+
 ### 2.2 Creating an account
 1. Click the **account icon** → **Create an account**.
 2. Enter your name, email and a password of **at least 8 characters with a letter and a number**.
@@ -81,11 +83,15 @@ If the email is already used you will see *"An account with this email already e
   The address bar keeps your filters, so you can bookmark or share a filtered list.
 - Badges on product cards: **New**, **Best seller**, a discount, or **Sold out**.
 
+![Filters on the shop page](screenshots/shop-03-filters.png)
+
 ### 2.5 A product page
 Shows the pictures, the tagline, a **size picker** (each size's price and how many are left), the star
 rating, key ingredients, who it suits (skin/hair types, concerns), how to use it, specifications, and
 reviews with a star breakdown (*Show all N reviews* opens the rest).
 Lower down, **You may also like** suggests similar products, chosen by Dewlane's AI.
+
+![A product page with sizes, stock and ratings](screenshots/shop-04-product.png)
 
 ### 2.6 Recommended for you
 After you log in, the home page shows **"Recommended for you, <your name>"**: eight products picked for you
@@ -94,6 +100,8 @@ by Dewlane AI from what you viewed, saved and bought, what similar customers bou
 - New customers see *"Matched to your skin & hair profile"*.
 - Products you already own, sold-out and hidden products are never suggested.
 - If the AI is resting, the row shows **Popular right now** (best sellers) so the page is never empty.
+
+![Recommended for you, with "Because you liked …"](screenshots/shop-08-recommended-for-you.png)
 
 ### 2.7 Wishlist
 Tap the **heart** on any product to save it; tap again to remove it. All saved products are on the
@@ -116,23 +124,27 @@ Tap the **heart** on any product to save it; tap again to remove it. All saved p
 4. **Discount code (optional):** type a `CARE-…` code. If the store sent you one it is already filled in.
 5. Click **Place order**. You see the confirmation with an order number like `DW-2026-003590`.
 
+![Checkout with the M-Pesa option](screenshots/shop-12-checkout.png)
+
 ### 2.10 A gift from Dewlane (retention codes)
 Sometimes the store sends a thank-you discount. It appears as a banner on the home page:
 *"15% off your next order"* with the code and an end date.
 - **Copy** the code or click **Use it**: checkout fills it in for you.
 - Closing the banner (×) only hides it; the code still works until it ends. One code per order.
 
+![A retention code banner on the home page](screenshots/shop-17-offer-banner.png)
+
 ### 2.11 My account
 Account icon → **My account**, with three tabs:
-- **Overview:** your tenure (how long you have been a customer), devices you shopped from, number of orders,
-  total spent, recent orders.
+- **Overview:** your tenure ("Member for …"), orders, total spent, skin and hair type, recent orders, and
+  **Devices you shop from** (each phone or computer you signed in on, with when it was last used).
 - **Orders:** every order, newest first. Click one to see its lines, sizes, prices, delivery, discount,
   payment and status (Paid → Processing → Shipped → Delivered; or Cancelled / Refunded).
 - **Skin & profile:** change your details and care profile, then **Save**.
 
 ### 2.12 Reviews
 On the page of a product you bought, write a review (1–5 stars, title, comment). Reviews from buyers show
-**Verified purchase**. One review per product.
+**Verified purchase**. One review per product: after you post it, the form is replaced by a thank-you.
 
 ---
 
@@ -150,6 +162,8 @@ The store at a glance:
 - **Sales by month** chart (hover a bar for the exact value) and **Top departments** by revenue.
   Every chart has **Show as table**.
 - Latest orders and **low-stock** sizes.
+
+![The admin dashboard](screenshots/admin-02-dashboard.png)
 
 ### 3.2 Products
 - Search by name or SKU, filter by department and status.
@@ -186,6 +200,8 @@ The AI estimates, for every customer, the chance they will **not order in the ne
 5. **Rescore now** asks the AI to score everyone again (a few seconds). Dewlane also does this by itself
    every 6 hours. If the AI server is off, you get a clear message and the last scores stay on screen.
 
+![Churn risk: reasons per customer, ticks and the send bar](screenshots/admin-10-churn-risk.png)
+
 ### 3.7 Model health
 How good the two AI models are, with the numbers the project brief asks for:
 - **Churn model:** Accuracy, Precision, Recall, F1 and ROC-AUC on customers it never saw; the contest
@@ -195,6 +211,8 @@ How good the two AI models are, with the numbers the project brief asks for:
   of methods, and results for brand-new customers.
 - **Retention codes:** how many were sent, used and expired, and sales that used a code.
 - The AI server's status. If it is off, the page shows the scores saved at the last training.
+
+![Model health](screenshots/admin-13-model-health.png)
 
 ---
 
