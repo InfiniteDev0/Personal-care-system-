@@ -64,7 +64,7 @@ PersonalCareSystem/
 - [x] Phase 5 — Practice guests (done 2026-11-22)
 - [x] Phase 6 — The smart waiter (done 2026-11-22)
 - [x] Phase 7 — Waiter meets kitchen (done 2026-11-23)
-- [ ] Phase 8 — Opening night ← **next**
+- [ ] Phase 8 — Opening night ← **in progress** (export, docs, rehearsal and report done 2026-11-24; left: final data run, submission package)
 
 ## Build notes
 - **Ports:** web 3001, API 8082, ML 8002 (LuxuryShop uses 8080/8000; port 3000 is taken on this machine).
@@ -119,6 +119,13 @@ PersonalCareSystem/
   - Java tests use `TestSettings` (AI pointed at a closed port, scheduled scoring off): 14 pass. Python: 50.
   - Python `/model-metrics` returns the full `metrics.json` sections + `test`; timestamps end in `Z` (UTC).
   - After manual checks: delete test `retention_offers`, non-`gen-` devices/clicks of the test customer, then Rescore.
+
+- **Opening night (Phase 8):**
+  - `pnpm db:export` / `pnpm db:restore` = `database/export/` (mysqldump + Mongo Extended JSON + live validators). Restore is also the clean-up after manual testing: it puts the exact exported data back. Re-export after `pnpm data:generate`.
+  - Docs: `docs/user-guide.md`, `docs/developer-guide.md`, `docs/test-cases.md` (15 Java, 50 Python, 40 end-to-end TC-01..TC-40 with results), `docs/diagrams/{use-case,architecture,sequence-diagrams,er-diagram}.md`, `docs/screenshots/` (from the rehearsal).
+  - Report: `pnpm docs:diagrams` (Mermaid -> `docs/diagrams/img`, Edge via puppeteer-core; ER diagrams also get a key-only `-overview` picture) and `pnpm docs:report` (`docs/report/build-report.mjs` turns the Markdown docs + report-only chapters into a Word file; `finish.ps1` makes Word fill the contents and export the PDF). Word must work on a temp copy in its own process (`word-steps.ps1`): through COM it hangs on OneDrive files and on stale `~$` lock files. Package script paths use forward slashes (`` in package.json is a JSON escape).
+  - The rehearsal (headless Edge over CDP, compiled build) found and fixed: devices missing on the account page; review form offered twice (reviews now carry `mine`).
+  - Cover page has fill-in lines for enrolment number, batch and centre (the student fills them in).
 
 ## Rules
 - Never commit `.env`, secrets, `node_modules`, `.next`, `target/`, `.venv`, `uploads/`, `*.pkl`.

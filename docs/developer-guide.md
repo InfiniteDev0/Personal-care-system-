@@ -123,6 +123,8 @@ pnpm dev              # web :3001, api :8082, ml :8002 together (coloured logs)
 | `pnpm data:generate` / `data:wipe` | regenerate / remove the practice data |
 | `pnpm ml:train` | retrain after new data, then restart `dev:ml` (or `POST /refresh`) |
 | `pnpm ml:notebook` | open the lesson notebooks in Jupyter Lab |
+| `pnpm docs:diagrams` | redraw the Mermaid diagrams as PNGs (`docs/diagrams/img`, uses Edge) |
+| `pnpm docs:report` | rebuild the eProject report from the docs: `docs/report/*.docx` + `.pdf` (needs Microsoft Word) |
 
 Useful addresses: shop http://localhost:3001 · admin http://localhost:3001/admin · Swagger
 http://localhost:8082/swagger-ui.html · API health http://localhost:8082/api/health · AI docs

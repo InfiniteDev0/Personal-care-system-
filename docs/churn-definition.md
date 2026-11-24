@@ -29,7 +29,7 @@ buying if you never started.
 **Why 60 days?** Personal care runs out. Our customers' median gap between orders is about 3 weeks and
 most bottles last 30–75 days, so two months without any order means the routine has moved to another shop.
 
-With the current practice data (seed 42): **354 eligible customers, 41% churned**.
+With the current practice data (seed 42, generated 23 Nov 2026): **350 eligible customers, 40% churned** (141 of 350).
 
 ## The golden rule: no data leakage
 
@@ -61,7 +61,7 @@ single card.
 - **The dashboard's churn rate** is the same definition looking backwards: of the customers who had bought before
   60 days ago, the share with no paid order since (≈ 40 % on the practice data, matching the training labels).
 
-## Where the pattern comes from (for the report)
+## Where the pattern comes from
 
 The practice-data generator gives about a quarter of customers a hidden "fader" card: they visit less
 and less during the 1–4 months before T and stop after it. One in five faders surprises us and comes
