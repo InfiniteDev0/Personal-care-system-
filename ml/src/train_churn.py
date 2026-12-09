@@ -145,7 +145,7 @@ def main(data: dict | None = None):
         results[name] = {
             "cv_mean": {m: round(float(cv[f"test_{m}"].mean()), 4) for m in ev.CHURN_METRICS},
             "cv_std": {m: round(float(cv[f"test_{m}"].std()), 4) for m in ev.CHURN_METRICS},
-            "test": ev.churn_scores(y_test, (proba >= 0.5).astype(int), proba),
+            "test": ev.churn_scores(y_test, (proba >= 0.5).astype(int), proba) | ev.calibration(y_test, proba),
             "confusion_test": ev.confusion(y_test, (proba >= 0.5).astype(int)),
         }
 

@@ -47,7 +47,8 @@ import org.springframework.transaction.annotation.Transactional;
  * MySQL only: fast, and still working when the AI server is switched off.
  *
  * Runs: automatically when the latest run is older than 6 hours (checked hourly, first 40 s after
- * start-up), or when the admin presses "Rescore now".
+ * start-up), or when the admin presses "Rescore now". Each finished run then hands over to auto
+ * win-back (RetentionService), which does nothing while it is switched off.
  */
 @Slf4j
 @Service
@@ -63,6 +64,7 @@ public class ChurnService {
     private final UserRepository users;
     private final OrderRepository orders;
     private final RetentionOfferRepository offers;
+    private final RetentionService retention;
 
     private final AtomicBoolean running = new AtomicBoolean();
 
@@ -105,8 +107,10 @@ public class ChurnService {
                     now.low(), false);                                     // this run is finished
             log.info("Scored {} customers ({} HIGH) in {} ms; removed {} old rows", rows.size(), s.high(),
                     (System.nanoTime() - started) / 1_000_000, removed);
+            int auto = retention.autoWinback(at);
+            String extra = auto == 0 ? "" : " Auto win-back sent %d %s.".formatted(auto, auto == 1 ? "code" : "codes");
             return new RunResult(true, "Scored %d customers: %d high, %d medium, %d low risk."
-                    .formatted(rows.size(), s.high(), s.medium(), s.low()), s);
+                    .formatted(rows.size(), s.high(), s.medium(), s.low()) + extra, s);
         } finally {
             running.set(false);
         }

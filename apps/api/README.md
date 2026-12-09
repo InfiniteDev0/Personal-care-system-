@@ -7,7 +7,7 @@ for everything; it stores accounts, bags and orders in **MySQL** and the catalog
 ```
 Browser ─► Next.js :3001 ──(JWT)──► Spring Boot :8082 /api/** ─┬─► MySQL   users, devices, wishlist, bag, orders, payments
                                                                 ├─► MongoDB products, categories, reviews, clickstream
-                                                                └─► FastAPI :8002 (X-API-Key) churn risk, recommendations, similar items
+                                                                └─► FastAPI :8002 (signed)    churn risk, recommendations, similar items
 ```
 
 ## Run it
@@ -60,7 +60,8 @@ In Swagger: run `POST /api/auth/login` with a demo login, copy the `token`, clic
 - **Clickstream.** The site logs VIEW / SEARCH / recommendation events via `POST /api/events`; the services log
   ADD_TO_CART, REMOVE_FROM_CART, WISHLIST and PURCHASE themselves. A failed log never breaks the shopper's action.
 - **Devices.** Login records the device from the `User-Agent` and the site's `X-Device-Id` ("devices registered").
-- **The AI never breaks the shop (Phase 7).** `MlClient` sends `X-API-Key` (`ML_API_KEY` in `.env`) and returns an
+- **The AI never breaks the shop (Phase 7).** `MlClient` signs every call (`MlSignature`: an `X-Dewlane-Auth` header,
+  HMAC-SHA256 over the time, method, path, query and body, keyed with `ML_API_KEY`; refused after 5 minutes) and returns an
   `Optional`: shop pages wait at most 1 s to connect + 2 s to answer, then fall back (best sellers for "Recommended
   For You", the same-department rule for "similar"). After a failure, shop pages skip the AI for 30 s. Admin jobs
   may wait up to 90 s.
@@ -69,6 +70,11 @@ In Swagger: run `POST /api/auth/login` with a demo login, copy the `token`, clic
   readable reasons in `top_factors`). It runs when the latest run is older than 6 h (checked hourly, first check
   40 s after start-up) or on **Rescore now**. Admin pages read MySQL only, so they work while the AI is off.
   Runs older than 30 days are deleted.
+- **Auto win-back.** One settings row (`auto_winback`). When it is on, every scoring run sends a code to the customers
+  who have *just* become HIGH risk (high now, not in the run before); someone who stays high isn't sent another.
+  Those codes have no sender, so the lists mark them "by auto win-back". `GET/PUT /api/admin/offers/auto`.
+- **Retraining.** `POST /api/admin/models/train` asks Python to retrain both models in the background (~15 s);
+  `GET /api/admin/models/train` says how it is going. Model Health shows a history row per training run.
 - **Retention codes.** `CARE-XXXXXXXX` (no 0/O/1/I/L), 5–50 % off the products, valid 1–60 days, one waiting code
   per customer, linked to the churn score that triggered it. Checkout redeems it; an hourly job expires old ones.
 - **Churn rate on the dashboard** is what really happened: of the customers who had bought before 60 days ago,
@@ -158,4 +164,6 @@ sign-up rules (weak password, duplicate email) and the beauty profile.
 Recommended For You falls back to buyable best sellers · similar items still come back and never include the product ·
 Rescore now answers 503 with a reason while Model Health still loads · retention codes: one per customer, the admin is
 skipped, the customer sees it, 80 % is refused, customers can't send codes, a cancelled code disappears.
-`ChurnReasonTest` checks the reasons read naturally (whole days, %, KES); `ReviewResponseTest` checks a review is `mine` only for its author. 15 tests in total.
+`AutoWinbackTests` checks auto win-back sends one code when a customer becomes high risk and none while they stay high, or while it's off.
+`MlSignatureTest` checks the Java signature is exactly the one Python expects.
+`ChurnReasonTest` checks the reasons read naturally (whole days, %, KES); `ReviewResponseTest` checks a review is `mine` only for its author. 19 tests in total.

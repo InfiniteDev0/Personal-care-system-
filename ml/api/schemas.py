@@ -92,3 +92,12 @@ class Health(BaseModel):
     data_as_of: str | None = None
     customers_scored: int = 0
     problem: str | None = Field(None, description="Why the models are not loaded, if they aren't")
+
+
+# ---- retraining --------------------------------------------------------------------------
+
+class TrainingStatus(BaseModel):
+    state: Literal["idle", "training", "ready", "failed"]
+    started_at: str | None = None
+    seconds: int | None = Field(None, description="How long the last run took")
+    error: str | None = None

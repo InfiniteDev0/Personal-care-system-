@@ -52,7 +52,7 @@ sequenceDiagram
     alt AI resting after a recent failure (30 s)
         C-->>J: Optional.empty (no call made)
     else
-        C->>P: POST /get-recommendations {user_id, k} + X-API-Key<br/>(1 s to connect, 2 s to answer)
+        C->>P: POST /get-recommendations {user_id, k} + X-Dewlane-Auth<br/>(1 s to connect, 2 s to answer)
         P->>DB: this customer's latest clicks, orders, profile
         P->>P: hybrid score = 0.35 collaborative + 0.15 content<br/>+ 0.40 profile + 0.10 popularity<br/>remove owned, hidden, sold out
         P-->>C: items [{product_id, score, because_product_id}]
@@ -127,6 +127,9 @@ sequenceDiagram
     J->>P: POST /predict-churn {} (everyone with an order)
     P-->>J: [{user_id, probability, risk_level, reasons[3]}]
     J->>M: INSERT churn_predictions (one shared predicted_at,<br/>readable reasons in top_factors), delete runs older than 30 days
+    opt auto win-back is on
+        J->>M: customers HIGH now but not in the run before: one CARE- code each (no sender)
+    end
     J-->>N: "Scored 453 customers: 141 high, 91 medium, 221 low risk"
     A->>N: opens the HIGH tab, ticks customers, 15% off, 14 days, "Send"
     N->>J: POST /api/admin/offers {userIds, percentOff, validDays, message}

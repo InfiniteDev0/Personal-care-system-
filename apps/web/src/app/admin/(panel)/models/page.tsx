@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CircleAlert, CircleCheck } from "lucide-react";
-import { RescoreButton } from "@/components/admin/AiControls";
+import { RescoreButton, RetrainButton } from "@/components/admin/AiControls";
 import { MeterBars } from "@/components/admin/Charts";
 import { PageHead } from "@/components/admin/PageHead";
 import { pct } from "@/components/admin/Risk";
@@ -34,20 +34,30 @@ const MEANING: Record<string, string> = {
   recall: "Share of real leavers it caught",
   f1: "Balance of precision and recall",
   roc_auc: "Ranks a leaver above a stayer (0.5 = coin flip)",
+  pr_auc: "How clean the top of the risk list is",
+  brier: "Gap between the risk % and what happened (lower is better)",
   precision_at_5: "Of the top 5 picks, share they really bought",
   precision_at_10: "Of the top 10 picks, share they really bought",
   recall_at_10: "Share of their next buys found in the top 10",
   hit_rate_at_10: "Customers with at least one real buy in the top 10",
+  ndcg_at_10: "Real buys near the top count more (1 = all at the top)",
+  coverage: "Share of the shelf that turns up in someone's top 10",
 };
+
+/** Scores read as plain numbers; the rest are shares shown as percentages. */
+const DECIMAL = new Set(["roc_auc", "pr_auc", "brier", "ndcg_at_10"]);
+const show = (k: string, v: number | undefined) => (v == null ? "—" : DECIMAL.has(k) ? v.toFixed(k === "brier" ? 3 : 2) : pct(v));
 
 export default async function ModelHealthPage() {
   const h = await api<ModelHealth>("/admin/models", { as: "admin" });
   const m = h.metrics?.churn?.results && h.metrics.recommender?.results ? h.metrics : null;   // full scorecards, or show the saved ones
   return (
     <>
-      <PageHead title="Model health" sub="How good the two AI models are, and whether the AI server is answering." actions={<RescoreButton />} />
+      <PageHead title="Model health" sub="How good the two AI models are, and whether the AI server is answering."
+        actions={<div className="flex flex-wrap gap-2"><RetrainButton disabled={!h.server.modelsLoaded} /><RescoreButton /></div>} />
       <ServerCard h={h} />
       {m ? <><ChurnSection m={m.churn} /><RecommenderSection m={m.recommender} /></> : <SavedScores h={h} />}
+      <History h={h} />
       <OffersSection h={h} />
     </>
   );
@@ -81,11 +91,11 @@ function ServerCard({ h }: { h: ModelHealth }) {
 
 function Tiles({ scores, keys }: { scores: Scores; keys: string[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+    <div className={`grid grid-cols-2 gap-3 md:grid-cols-3 ${keys.length > 6 ? "xl:grid-cols-4" : ""}`}>
       {keys.map((k) => (
         <div key={k} className="rounded-2xl bg-[#f6f4ef] p-4">
           <p className="text-xs text-stone">{metricName(k)}</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums">{k === "roc_auc" ? scores[k]?.toFixed(2) : pct(scores[k])}</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums">{show(k, scores[k])}</p>
           <p className="mt-1 text-[11px] leading-snug text-stone">{MEANING[k]}</p>
         </div>
       ))}
@@ -106,7 +116,7 @@ function ChurnSection({ m }: { m: ModelMetrics["churn"] }) {
         <p className="text-xs text-stone">{m.version} · trained {dateTime(m.trained_at)} · {m.customers} customers, {pct(m.churn_rate)} churned · tested on {m.test_customers} it never saw</p>
       </div>
       <p className="mt-1 mb-4 text-sm text-stone">Winner: <b className="text-ink">{CHURN_NAMES[m.model] ?? label(m.model)}</b>. Scores on the hidden test customers:</p>
-      {chosen && <Tiles scores={chosen.test} keys={["accuracy", "precision", "recall", "f1", "roc_auc"]} />}
+      {chosen && <Tiles scores={chosen.test} keys={["accuracy", "precision", "recall", "f1", "roc_auc", "pr_auc", "brier"]} />}
 
       <h3 className="mt-8 mb-2 font-semibold">The contest</h3>
       <div className="overflow-x-auto">
@@ -189,7 +199,7 @@ function RecommenderSection({ m }: { m: ModelMetrics["recommender"] }) {
       <p className="mt-1 mb-4 text-sm text-stone">
         It learns from everything before {m.split}, then checks its picks against what customers really bought after.
       </p>
-      {best && <Tiles scores={best} keys={["precision_at_5", "precision_at_10", "recall_at_10", "hit_rate_at_10"]} />}
+      {best && <Tiles scores={best} keys={["precision_at_5", "precision_at_10", "recall_at_10", "hit_rate_at_10", "ndcg_at_10", "coverage"]} />}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
         <div>
@@ -254,13 +264,43 @@ function SavedScores({ h }: { h: ModelHealth }) {
               <tr key={s.model + s.metric}>
                 <td className="py-1.5">{label(s.model)} <span className="text-xs text-stone">{s.version}</span></td>
                 <td>{metricName(s.metric)}</td>
-                <td className="tabular-nums">{s.metric === "roc_auc" ? Number(s.value).toFixed(3) : pct(Number(s.value), 1)}</td>
+                <td className="tabular-nums">{DECIMAL.has(s.metric) ? Number(s.value).toFixed(3) : pct(Number(s.value), 1)}</td>
                 <td className="text-stone">{dateTime(s.recordedAt)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
+    </section>
+  );
+}
+
+/** One row per training run (pnpm ml:train or Retrain models), so a retrain that made things worse shows. */
+function History({ h }: { h: ModelHealth }) {
+  if (h.history.length === 0) return null;
+  const cols: [string, "churn" | "recommender", string][] = [
+    ["roc_auc", "churn", "ROC-AUC"], ["pr_auc", "churn", "PR-AUC"], ["brier", "churn", "Brier"],
+    ["precision_at_5", "recommender", "Precision@5"], ["ndcg_at_10", "recommender", "NDCG@10"],
+  ];
+  return (
+    <section className="card mt-6 p-6">
+      <h2 className="heading text-2xl">Training history</h2>
+      <p className="mt-1 text-sm text-stone">Every retrain is marked on customers it didn&apos;t learn from. A dash means that score didn&apos;t exist yet.</p>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[36rem] text-sm">
+          <thead className="text-left text-xs text-stone uppercase">
+            <tr><th className="py-1 font-semibold">Trained</th>{cols.map(([, , name]) => <th key={name} className="py-1 text-right font-semibold">{name}</th>)}</tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {h.history.map((r) => (
+              <tr key={r.at}>
+                <td className="py-1.5">{dateTime(r.at)} <span className="text-xs text-stone">{r.churnVersion}</span></td>
+                {cols.map(([k, model, name]) => <td key={name} className="text-right tabular-nums">{show(k, r[model][k] == null ? undefined : Number(r[model][k]))}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
@@ -294,6 +334,7 @@ function metricName(k: string) {
   const names: Record<string, string> = {
     accuracy: "Accuracy", precision: "Precision", recall: "Recall", f1: "F1", roc_auc: "ROC-AUC",
     precision_at_5: "Precision@5", precision_at_10: "Precision@10", recall_at_10: "Recall@10", hit_rate_at_10: "Hit rate@10",
+    pr_auc: "PR-AUC", brier: "Brier score", ndcg_at_10: "NDCG@10", coverage: "Shelf coverage",
   };
   return names[k] ?? label(k);
 }

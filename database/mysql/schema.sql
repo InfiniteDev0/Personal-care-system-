@@ -15,7 +15,7 @@
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS newsletter_subscribers, contact_messages, model_metrics, payments, order_items, orders,
+DROP TABLE IF EXISTS auto_winback, model_metrics, payments, order_items, orders,
   retention_offers, churn_predictions, cart_items, wishlist_items, user_devices, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -261,32 +261,23 @@ CREATE TABLE model_metrics (
   COMMENT='AI model evaluation scores';
 
 -- -----------------------------------------------------------------------------
--- contact_messages + newsletter_subscribers: from the shop's footer pages
+-- auto_winback: one row (id = 1). When enabled, each churn scoring run sends a
+-- code to the customers who have JUST become high risk (high now, not high in
+-- the run before), so a new leaver is caught the day it happens. sent_by stays
+-- NULL on those codes, which is how the admin lists tell them apart.
 -- -----------------------------------------------------------------------------
-CREATE TABLE contact_messages (
-  id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id       BIGINT UNSIGNED NULL COMMENT 'Set when the sender was logged in',
-  name          VARCHAR(120)    NOT NULL,
-  email         VARCHAR(255)    NOT NULL,
-  topic         ENUM('ORDER','RETURNS','PRODUCT','ACCOUNT','OTHER') NOT NULL DEFAULT 'OTHER',
-  order_number  VARCHAR(32)     NULL,
-  message       VARCHAR(2000)   NOT NULL,
-  status        ENUM('NEW','READ') NOT NULL DEFAULT 'NEW',
-  created_at    DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  read_at       DATETIME(3)     NULL,
+CREATE TABLE auto_winback (
+  id           TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  enabled      BOOLEAN          NOT NULL DEFAULT FALSE,
+  percent_off  TINYINT UNSIGNED NOT NULL DEFAULT 15,
+  valid_days   TINYINT UNSIGNED NOT NULL DEFAULT 14,
+  updated_by   BIGINT UNSIGNED  NULL,
+  updated_at   DATETIME(3)      NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
-  KEY ix_contact_status_time (status, created_at),
-  CONSTRAINT fk_contact_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
+  CONSTRAINT fk_winback_admin FOREIGN KEY (updated_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT ck_winback_single CHECK (id = 1),
+  CONSTRAINT ck_winback_percent CHECK (percent_off BETWEEN 5 AND 50),
+  CONSTRAINT ck_winback_days CHECK (valid_days BETWEEN 1 AND 60)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-  COMMENT='Contact form messages for the admin';
-
-CREATE TABLE newsletter_subscribers (
-  id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  email          VARCHAR(255)    NOT NULL,
-  user_id        BIGINT UNSIGNED NULL,
-  subscribed_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_newsletter_email (email),
-  CONSTRAINT fk_newsletter_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-  COMMENT='Newsletter sign-ups';
+  COMMENT='Automatic retention codes for newly high-risk customers';
+INSERT INTO auto_winback (id) VALUES (1);

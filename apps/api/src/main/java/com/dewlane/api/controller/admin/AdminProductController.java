@@ -7,12 +7,14 @@ import com.dewlane.api.dto.catalog.ProductDetail;
 import com.dewlane.api.dto.catalog.ProductSummary;
 import com.dewlane.api.dto.common.PageResponse;
 import com.dewlane.api.service.admin.AdminProductService;
+import com.dewlane.api.service.admin.ProductPhotoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,8 +23,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @Tag(name = "Admin · Products & inventory")
 @RestController
@@ -31,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminProductController {
 
     private final AdminProductService products;
+    private final ProductPhotoService photos;
 
     @Operation(summary = "All products, any status (q searches name and SKU)")
     @GetMapping("/products")
@@ -64,6 +69,24 @@ public class AdminProductController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String id) {
         products.delete(id);
+    }
+
+    @Operation(summary = "Add photos (multipart field \"files\"; JPG, PNG or WebP, up to 8 MB each, 8 per product)")
+    @PostMapping(path = "/products/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ProductDetail addPhotos(@PathVariable String id, @RequestPart("files") List<MultipartFile> files) {
+        return photos.add(id, files);
+    }
+
+    @Operation(summary = "Remove one photo (url = its address, e.g. /photos/products/...)")
+    @DeleteMapping("/products/{id}/photos")
+    public ProductDetail removePhoto(@PathVariable String id, @RequestParam String url) {
+        return photos.remove(id, url);
+    }
+
+    @Operation(summary = "Make a photo the cover (the one shown on product cards)")
+    @PutMapping("/products/{id}/photos/cover")
+    public ProductDetail coverPhoto(@PathVariable String id, @RequestParam String url) {
+        return photos.makeCover(id, url);
     }
 
     @Operation(summary = "Set the stock of one size")

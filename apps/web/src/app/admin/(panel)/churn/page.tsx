@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Form from "next/form";
-import { CancelOfferButton, ChurnTable, RescoreButton } from "@/components/admin/AiControls";
+import { AutoWinbackForm, CancelOfferButton, ChurnTable, RescoreButton } from "@/components/admin/AiControls";
 import { PageHead } from "@/components/admin/PageHead";
 import { OFFER_TONE, OFFER_WORD } from "@/components/admin/Risk";
 import { Pager } from "@/components/shop/bits";
 import { api } from "@/lib/api";
 import { dateTime, shortDate } from "@/lib/format";
 import { flat } from "@/lib/shop-data";
-import type { ChurnRow, ChurnSummary, OfferRow, Page } from "@/lib/types";
+import type { AutoWinback, ChurnRow, ChurnSummary, OfferRow, Page } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Churn risk" };
 
@@ -22,10 +22,11 @@ const LEVELS = [
 export default async function ChurnPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const p = flat(await searchParams);
   const risk = (p.risk ?? "HIGH").toUpperCase();
-  const [summary, rows, offers] = await Promise.all([
+  const [summary, rows, offers, auto] = await Promise.all([
     api<ChurnSummary>("/admin/churn/summary", { as: "admin" }),
     api<Page<ChurnRow>>("/admin/churn", { as: "admin", query: { risk, q: p.q, page: p.page, size: 20 } }),
     api<Page<OfferRow>>("/admin/offers", { as: "admin", query: { size: 8 } }),
+    api<AutoWinback>("/admin/offers/auto", { as: "admin" }),
   ]);
   const count = (k: string) => (k === "HIGH" ? summary.high : k === "MEDIUM" ? summary.medium : k === "LOW" ? summary.low : summary.scored);
   const href = (extra: Record<string, string>) => `/admin/churn?${new URLSearchParams({ ...p, page: "0", ...extra })}`;
@@ -43,7 +44,7 @@ export default async function ChurnPage({ searchParams }: { searchParams: Promis
           <p className="font-semibold">The AI hasn&apos;t scored anyone yet.</p>
           <p className="mt-1 text-stone">
             Start the AI server (<code>pnpm dev:ml</code>, after <code>pnpm ml:train</code>) and press <b>Rescore now</b>.
-            The kitchen also scores everyone by itself every 6 hours.
+            The server also scores everyone by itself every 6 hours.
           </p>
         </div>
       ) : (
@@ -72,6 +73,19 @@ export default async function ChurnPage({ searchParams }: { searchParams: Promis
       )}
 
       <section className="card mt-8 p-6">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <span className={`size-2 rounded-full ${auto.enabled ? "bg-emerald-500" : "bg-stone/40"}`} />
+          Auto win-back {auto.enabled ? "is on" : "is off"}
+        </h2>
+        <p className="mt-1 mb-4 max-w-2xl text-sm text-stone">
+          {auto.enabled
+            ? `After every scoring run, each customer who has just become high risk gets ${auto.percentOff}% off for ${auto.validDays} days (unless a code is already waiting). Customers who stay high risk aren't sent a second one.`
+            : "When it's on, every scoring run sends a code to the customers who have just become high risk, so a new leaver is caught the day it happens."}
+        </p>
+        <AutoWinbackForm settings={auto} />
+      </section>
+
+      <section className="card mt-8 p-6">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Latest retention codes</h2>
           <span className="text-sm text-stone">{offers.total} sent in total</span>
@@ -85,7 +99,7 @@ export default async function ChurnPage({ searchParams }: { searchParams: Promis
                 <span>
                   <span className="font-mono text-sage-deep">{o.code}</span> · {o.percentOff}% off ·{" "}
                   <Link href={`/admin/customers/${o.userId}`} className="hover:text-sage-deep">{o.customerName ?? `#${o.userId}`}</Link>
-                  <br /><span className="text-xs text-stone">Sent {shortDate(o.sentAt)} · {o.redeemedAt ? `used ${shortDate(o.redeemedAt)}` : `ends ${shortDate(o.expiresAt)}`}</span>
+                  <br /><span className="text-xs text-stone">Sent {shortDate(o.sentAt)}{o.auto ? " by auto win-back" : ""} · {o.redeemedAt ? `used ${shortDate(o.redeemedAt)}` : `ends ${shortDate(o.expiresAt)}`}</span>
                 </span>
                 <span className="flex items-center gap-2">
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${OFFER_TONE[o.status]}`}>{OFFER_WORD[o.status]}</span>

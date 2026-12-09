@@ -1,6 +1,7 @@
 package com.dewlane.api.ml;
 
 import com.dewlane.api.config.MlProperties;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -27,6 +28,8 @@ import org.springframework.web.client.RestClientResponseException;
  *   patient line  admin jobs (rescoring everyone): up to 90 s.
  *   break         after a failure, shop pages skip the AI for 30 s, so they don't all wait for the same
  *                 timeout ("the waiter is on a break: serve the best sellers"). Admin buttons still try.
+ *   signature     every call carries X-Dewlane-Auth (MlSignature), made with ML_API_KEY; the key
+ *                 itself is never sent.
  */
 @Slf4j
 @Service
@@ -59,8 +62,10 @@ public class MlClient {
         return RestClient.builder()
                 .baseUrl(props.baseUrl())
                 .requestFactory(factory)
-                .defaultHeader("X-API-Key", props.configured() ? props.apiKey() : "")
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
+                .requestInterceptors(list -> {
+                    if (props.configured()) list.add(new MlSignature(props.apiKey(), Clock.systemUTC()));
+                })
                 .build();
     }
 
@@ -97,6 +102,17 @@ public class MlClient {
         return ask("model metrics", true, quick, c -> c.get().uri("/model-metrics").retrieve().body(JSON));
     }
 
+    /** Start retraining both models on the AI server. Its answer is the job's state (also when one is already running). */
+    public Optional<MlDto.TrainingStatus> startTraining() {
+        return ask("start training", true, quick, c -> c.post().uri("/train").retrieve()
+                .onStatus(s -> s.value() == 409, (req, res) -> { })      // already training: the body says so
+                .body(MlDto.TrainingStatus.class));
+    }
+
+    public Optional<MlDto.TrainingStatus> trainingStatus() {
+        return ask("training status", true, quick, c -> c.get().uri("/train/status").retrieve().body(MlDto.TrainingStatus.class));
+    }
+
     /** Is the waiter there, and are his models loaded? (the open /health endpoint) */
     public Optional<Map<String, Object>> health() {
         return ask("health", true, quick, c -> c.get().uri("/health").retrieve().body(JSON));
@@ -131,7 +147,7 @@ public class MlClient {
         } catch (RestClientResponseException e) {
             int code = e.getStatusCode().value();
             if (code == 401) {
-                problem(what, "the AI server rejected our X-API-Key: ML_API_KEY in .env must match the Python server's");
+                problem(what, "the AI server refused our signature: ML_API_KEY in .env must match the Python server's, and both clocks must be right");
             } else if (code == 404) {
                 log.debug("The AI has no answer for {} (404)", what);   // e.g. a product added after training
             } else if (code == 503) {

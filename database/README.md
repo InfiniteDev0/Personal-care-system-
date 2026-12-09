@@ -13,7 +13,7 @@ Diagram: [`docs/diagrams/er-diagram.md`](../docs/diagrams/er-diagram.md).
 
 ```powershell
 pnpm db:setup    # once: creates the dewlane database + dewlane_app user (asks for the MySQL ROOT password)
-pnpm db:reset    # builds the 12 MySQL tables and loads the 3 demo accounts
+pnpm db:reset    # builds the 11 MySQL tables and loads the 3 demo accounts
 pnpm db:mongo    # MongoDB: collections + validators + indexes, then 5 departments, 26 products, reviews, clicks
 ```
 
@@ -35,7 +35,7 @@ Only BCrypt hashes are stored in the database.
 ## Files
 
 ```
-mysql/schema.sql        12 tables (drops and recreates them)
+mysql/schema.sql        11 tables (drops and recreates them)
 mysql/seed.sql          3 users, devices, wishlist and bag rows (orders come from pnpm data:generate)
 mysql/setup.ps1         creates the database and the app user (root, once)
 mysql/reset.ps1         runs schema.sql + seed.sql as the app user

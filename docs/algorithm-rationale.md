@@ -63,6 +63,10 @@ has one weight, so the admin's "why?" reasons are trustworthy. The rule catches 
 (recall 0.89) only by flagging almost everyone (precision 0.50): it would send a discount to every customer
 who skipped two weeks.
 
+Two more marks, because the admin reads the risk *percentage*, not just the order: **PR-AUC 0.786** (how clean
+the top of the risk list is; guessing would score the churn rate, 0.40) and **Brier score 0.158** (the average
+squared gap between the predicted chance and what happened; 0.25 = always saying 50%). Random Forest: 0.750 and 0.160.
+
 ### 1.5 From probability to HIGH / MEDIUM / LOW
 HIGH ≥ 0.65, MEDIUM ≥ 0.35, LOW below. Checked on all 350 customers: the share who really churned is
 **76% for HIGH, 54% for MEDIUM, 15% for LOW**, so the labels mean what they say. HIGH is where a retention
@@ -136,6 +140,10 @@ Learn before **2026-10-24**, check the last 30 days, on the 141 returning custom
 | Profile | 0.167 | 0.120 | 0.815 | 0.865 |
 | **Hybrid** ✅ | **0.175** | **0.122** | **0.838** | **0.887** |
 
+**Two more marks.** NDCG@10 counts a real buy in first place more than one in tenth: hybrid **0.515**, profile 0.506,
+content 0.376, popularity 0.349, collaborative 0.340, random 0.199. Shelf coverage, the share of the 26 products
+that appear in anyone's top 10: hybrid and profile reach all of them (1.00), popularity only 0.85.
+
 **Cold start** (33 brand-new customers): hybrid precision@5 **0.164** against popularity's 0.115, but a hit
 rate@10 of 0.697 against popularity's 0.758. With almost no history, the best sellers cast a wider net while
 the profile puts better guesses at the very top. The shop shows the top 8, so precision at the top matters most.
@@ -157,4 +165,7 @@ On a product page: 0.5 × collaborative + 0.5 × content similarity, with the sa
 ## 3. Serving (FastAPI, port 8002)
 Both models are trained offline (`pnpm ml:train`) and saved as `.pkl`. The server loads them once at
 startup and scores every customer (453 customers in well under a second); recommendations read the customer's
-latest clicks, orders and profile live (~0.15 s). Only the Java API holds the `X-API-Key`.
+latest clicks, orders and profile live (~0.15 s). Only the Java API can call it: every request carries an
+HMAC signature made with `ML_API_KEY` (the key itself never travels) and expires after 5 minutes.
+The admin can **retrain** from Model health; it runs on a worker thread while the old models keep answering,
+and each run adds a row to the training history (MySQL `model_metrics`).

@@ -20,6 +20,14 @@ public interface ChurnPredictionRepository extends JpaRepository<ChurnPrediction
     @Query("select max(p.predictedAt) from ChurnPrediction p")
     Optional<Instant> latestRun();
 
+    /** The run just before this one (empty for the very first run). */
+    @Query("select max(p.predictedAt) from ChurnPrediction p where p.predictedAt < :at")
+    Optional<Instant> runBefore(@Param("at") Instant at);
+
+    /** Who was at this level in one run. */
+    @Query("select p.userId from ChurnPrediction p where p.predictedAt = :at and p.riskLevel = :level order by p.probability desc")
+    List<Long> userIdsAt(@Param("at") Instant at, @Param("level") RiskLevel level);
+
     /** [riskLevel, count] in one run. */
     @Query("select p.riskLevel, count(p) from ChurnPrediction p where p.predictedAt = :at group by p.riskLevel")
     List<Object[]> countByLevel(@Param("at") Instant at);

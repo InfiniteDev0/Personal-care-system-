@@ -318,7 +318,13 @@ export type OfferRow = {
   sentAt: string;
   expiresAt: string | null;
   redeemedAt: string | null;
+  /** Sent by auto win-back rather than by an admin. */
+  auto: boolean;
 };
+
+export type AutoWinback = { enabled: boolean; percentOff: number; validDays: number; updatedAt: string | null };
+
+export type TrainingStatus = { state: "idle" | "training" | "ready" | "failed"; startedAt: string | null; seconds: number | null; error: string | null };
 
 export type SendOffersResult = {
   sent: number;
@@ -397,4 +403,6 @@ export type ModelHealth = {
   saved: { model: string; version: string; metric: string; value: number; recordedAt: string | null }[];
   churn: ChurnSummary;
   offers: OfferStats;
+  /** The last training runs, newest first: each model's scores (metric -> value). */
+  history: { at: string; churnVersion: string | null; churn: Record<string, number>; recommender: Record<string, number> }[];
 };

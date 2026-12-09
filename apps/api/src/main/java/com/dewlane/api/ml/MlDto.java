@@ -1,5 +1,6 @@
 package com.dewlane.api.ml;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
@@ -51,5 +52,10 @@ public final class MlDto {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Similar(@JsonProperty("product_id") String productId,
             @JsonProperty("model_version") String modelVersion, List<SimilarItem> items) {
+    }
+
+    /** POST /train and GET /train/status: idle, training, ready or failed. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record TrainingStatus(String state, @JsonAlias("started_at") String startedAt, Integer seconds, String error) {
     }
 }

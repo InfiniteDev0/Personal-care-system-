@@ -1,5 +1,6 @@
 package com.dewlane.api.service.admin;
 
+import com.dewlane.api.dto.admin.AutoWinbackSettings;
 import com.dewlane.api.dto.admin.OfferRow;
 import com.dewlane.api.dto.admin.OfferStats;
 import com.dewlane.api.dto.admin.SendOffersRequest;
@@ -7,11 +8,14 @@ import com.dewlane.api.dto.admin.SendOffersResult;
 import com.dewlane.api.dto.common.PageResponse;
 import com.dewlane.api.dto.user.MyOffer;
 import com.dewlane.api.exception.ApiException;
+import com.dewlane.api.model.entity.AutoWinback;
 import com.dewlane.api.model.entity.ChurnPrediction;
 import com.dewlane.api.model.entity.OfferStatus;
 import com.dewlane.api.model.entity.RetentionOffer;
+import com.dewlane.api.model.entity.RiskLevel;
 import com.dewlane.api.model.entity.Role;
 import com.dewlane.api.model.entity.User;
+import com.dewlane.api.repository.jpa.AutoWinbackRepository;
 import com.dewlane.api.repository.jpa.ChurnPredictionRepository;
 import com.dewlane.api.repository.jpa.OrderRepository;
 import com.dewlane.api.repository.jpa.RetentionOfferRepository;
@@ -29,6 +33,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +49,10 @@ import org.springframework.transaction.annotation.Transactional;
  * The customer sees it in the shop; checkout (CheckoutService) takes it off the subtotal and marks it REDEEMED.
  *
  * Rules: one waiting code per customer (no stacking), 5–50% off, valid 1–60 days, active customers only.
+ *
+ * Auto win-back: when switched on, every scoring run also sends a code to the customers who have
+ * just become HIGH risk (high in this run, not in the one before). Someone who stays high isn't sent
+ * a code again run after run; the admin decides about them. Those codes have no sender.
  */
 @Slf4j
 @Service
@@ -58,6 +67,7 @@ public class RetentionService {
     private final UserRepository users;
     private final ChurnPredictionRepository predictions;
     private final OrderRepository orders;
+    private final AutoWinbackRepository autoSettings;
 
     // ---- sending --------------------------------------------------------------------------------
 
@@ -106,9 +116,49 @@ public class RetentionService {
             offers.save(o);
             sent.add(new SendOffersResult.Sent(id, u.getName(), o.getCode()));
         }
-        log.info("Admin {} sent {} retention offers ({}% off, {} days), skipped {}", adminId, sent.size(),
+        log.info("{} sent {} retention offers ({}% off, {} days), skipped {}", adminId == null ? "Auto win-back" : "Admin " + adminId, sent.size(),
                 req.percentOff(), req.validDays(), skipped.size());
         return new SendOffersResult(sent.size(), sent, skipped);
+    }
+
+    // ---- auto win-back ---------------------------------------------------------------------------
+
+    private AutoWinback settings() {
+        return autoSettings.findById(1).orElseGet(AutoWinback::new);
+    }
+
+    @Transactional(readOnly = true)
+    public AutoWinbackSettings autoWinback() {
+        AutoWinback s = settings();
+        return new AutoWinbackSettings(s.isEnabled(), s.getPercentOff(), s.getValidDays(), s.getUpdatedAt());
+    }
+
+    @Transactional
+    public AutoWinbackSettings saveAutoWinback(Long adminId, AutoWinbackSettings form) {
+        AutoWinback s = settings();
+        s.setEnabled(form.enabled());
+        s.setPercentOff(form.percentOff());
+        s.setValidDays(form.validDays());
+        s.setUpdatedBy(adminId);
+        autoSettings.saveAndFlush(s);
+        log.info("Admin {} switched auto win-back {} ({}% off, {} days)", adminId, form.enabled() ? "on" : "off",
+                form.percentOff(), form.validDays());
+        return autoWinback();
+    }
+
+    /** After a scoring run: codes for the customers who just became high risk. Returns how many were sent. */
+    @Transactional
+    public int autoWinback(Instant run) {
+        AutoWinback s = settings();
+        if (!s.isEnabled()) return 0;
+        Set<Long> before = predictions.runBefore(run)
+                .map(prev -> Set.copyOf(predictions.userIdsAt(prev, RiskLevel.HIGH))).orElse(Set.of());
+        List<Long> newlyHigh = predictions.userIdsAt(run, RiskLevel.HIGH).stream().filter(id -> !before.contains(id)).toList();
+        if (newlyHigh.isEmpty()) return 0;
+        String note = "Haven't seen you in a while. Here's %d%% off your next order.".formatted(s.getPercentOff());
+        SendOffersResult r = send(null, new SendOffersRequest(newlyHigh, s.getPercentOff(), s.getValidDays(), note));
+        log.info("Auto win-back: {} customers newly high risk, {} codes sent", newlyHigh.size(), r.sent());
+        return r.sent();
     }
 
     private String newCode() {
@@ -202,7 +252,7 @@ public class RetentionService {
         boolean ranOut = o.getStatus() == OfferStatus.SENT && o.getExpiresAt() != null && o.getExpiresAt().isBefore(Instant.now());
         return new OfferRow(o.getId(), o.getCode(), o.getUserId(), u == null ? null : u.getName(), u == null ? null : u.getEmail(),
                 o.getPercentOff(), ranOut ? OfferStatus.EXPIRED.name() : o.getStatus().name(), o.getMessage(),
-                o.getSentAt(), o.getExpiresAt(), o.getRedeemedAt());
+                o.getSentAt(), o.getExpiresAt(), o.getRedeemedAt(), o.getSentBy() == null);
     }
 
     private static OfferStatus parseStatus(String s) {

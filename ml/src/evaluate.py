@@ -11,11 +11,20 @@ Churn (yes/no), with "churned" as the thing we are trying to catch:
   roc_auc    pick one churner and one stayer at random: how often does the model give the
              churner the higher risk? (0.5 = coin toss, 1.0 = perfect)
 
-Recommendations: precision@k, recall@k and hit rate@k.
+Two more for churn, because the admin reads the risk PERCENT, not just who is above whom:
+  pr_auc     average precision over every cut-off: is the top of the risk list really leavers?
+             (a coin toss scores the churn rate here, not 0.5)
+  brier      mean squared gap between the predicted chance and what happened; 0 = perfect,
+             0.25 = always saying "50%". Low means "70% risk" really behaves like 70%.
+
+Recommendations: precision@k, recall@k and hit rate@k, plus
+  ndcg@k     a real buy in 1st place counts more than one in 10th (1 = every buy at the top)
+  coverage   share of the shelf that turns up in anyone's top 10: a model that only ever
+             shows the same five best sellers looks fine on precision but scores low here
 """
 import numpy as np
-from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precision_score, recall_score,
-                             roc_auc_score)
+from sklearn.metrics import (accuracy_score, average_precision_score, brier_score_loss, confusion_matrix,
+                             f1_score, precision_score, recall_score, roc_auc_score)
 
 CHURN_METRICS = ["accuracy", "precision", "recall", "f1", "roc_auc"]
 
@@ -29,6 +38,12 @@ def churn_scores(y_true, y_pred, y_score) -> dict:
         "f1": round(float(f1_score(y_true, y_pred, zero_division=0)), 4),
         "roc_auc": round(float(roc_auc_score(y_true, y_score)), 4),
     }
+
+
+def calibration(y_true, proba) -> dict:
+    """PR-AUC and Brier: only for real models (the recency rule gives a ranking, not a chance)."""
+    return {"pr_auc": round(float(average_precision_score(y_true, proba)), 4),
+            "brier": round(float(brier_score_loss(y_true, proba)), 4)}
 
 
 def confusion(y_true, y_pred) -> dict:
@@ -45,6 +60,14 @@ def precision_at_k(recommended: list, relevant: set, k: int) -> float:
 def recall_at_k(recommended: list, relevant: set, k: int) -> float:
     """Of everything the customer went on to buy, the share that appeared in the first k suggestions."""
     return len(set(recommended[:k]) & relevant) / len(relevant) if relevant else 0.0
+
+
+def ndcg_at_k(recommended: list, relevant: set, k: int) -> float:
+    """Discounted gain of the real buys in the top k, divided by the best order possible."""
+    discount = 1 / np.log2(np.arange(2, k + 2))
+    got = sum(discount[i] for i, p in enumerate(recommended[:k]) if p in relevant)
+    ideal = discount[:min(len(relevant), k)].sum()
+    return float(got / ideal) if ideal else 0.0
 
 
 def mean(values) -> float:

@@ -37,6 +37,12 @@ shop keeps working when the Python server is off.
 | JT-13 | `ChurnReasonTest.reasonsReadNaturally` | the AI's reasons become sentences: whole days, %, KES | Churn monitoring |
 | JT-14 | `ChurnReasonTest.riskFilter` | the HIGH/MEDIUM/LOW/ALL filter works in any letter case | Churn filter |
 | JT-15 | `ReviewResponseTest.mineOnlyForTheAuthor` | a review is marked `mine` only for its author, never for guests or other shoppers | Reviews, privacy |
+| JT-16 | `AutoWinbackTests.onlyWhenSheBecomesHighRisk` | auto win-back on: a customer who goes LOW → HIGH gets one code; staying HIGH sends no second one | Retention automation |
+| JT-17 | `AutoWinbackTests.offSendsNothing` | auto win-back off: no codes, whatever the scores | Retention automation |
+| JT-18 | `MlSignatureTest.matchesPython` | the Java signature is exactly the one Python's `sign()` gives for the same request | Security |
+| JT-19 | `MlSignatureTest.coversTheWholeRequest` | changing the method, query or body changes the signature; the key is never in the header | Security |
+| JT-20 | `ProductPhotoTests.photoLoop` | upload two photos, make the second the cover, remove it; the file is served to anyone and deleted with it | Product photos |
+| JT-21 | `ProductPhotoTests.onlyRealPhotosFromAdmins` | a renamed non-image is refused; a guest can't upload | Product photos, security |
 
 ## 2. Python tests (`pnpm ml:test`)
 
@@ -46,7 +52,7 @@ shop keeps working when the Python server is off.
 | `test_features.py` | 7 | **no data leakage**: data after the cut-off never changes a customer's features; customers who joined later get no card; the guard can fail; labels use only the 60 days after the cut-off; an empty shop doesn't crash |
 | `test_churn.py` | 9 | risk thresholds (0.65 / 0.35); the saved model beats the recency rule; HIGH really churns more than LOW; batch reasons = single reasons |
 | `test_recommender.py` | 7 | never suggests owned, hidden or sold-out products; collaborative finds what similar customers bought; the profile pushes products that suit the skin/hair; cold start still gets suggestions; "because" names a past product; the future is ignored; similar items are alike |
-| `test_api.py` | 17 | `/health` works without models; every AI endpoint needs `X-API-Key`; churn levels match the probability; filters and unknown customers; recommendations follow the shop rules; bad input gets clear errors; `/model-metrics` has Accuracy, Precision, Recall, ROC-AUC and Precision@K |
+| `test_api.py` | 23 | `/health` works without models; every AI endpoint needs a fresh, matching `X-Dewlane-Auth` signature (none, a wrong key, an old one, an edited body or query → 401); training status; churn levels match the probability; filters and unknown customers; recommendations follow the shop rules; bad input gets clear errors; `/model-metrics` has Accuracy, Precision, Recall, ROC-AUC, PR-AUC, Brier, Precision@K, NDCG and coverage |
 
 ## 3. Manual test cases (end to end, in the browser)
 
@@ -97,7 +103,10 @@ Logins are in the [User Guide](user-guide.md#12-demo-accounts).
 | TC-33 | Send retention codes | Tick 2 HIGH customers → 15%, 14 days → Send | Toast; each gets a `CARE-` code; ticks clear; a customer with a waiting code can't be ticked |
 | TC-34 | Rescore now | Press **Rescore now** | "Scored N customers: … high, … medium, … low" in a few seconds |
 | TC-35 | Rescore with AI off | Stop the AI server, press **Rescore now** | Clear message that the AI server is not running; the page still works |
-| TC-36 | Model health | Open Model health | Accuracy, Precision, Recall, ROC-AUC; Precision@5/10, Recall@10, hit rate; model contest; confusion matrix |
+| TC-36 | Model health | Open Model health | Accuracy, Precision, Recall, ROC-AUC, PR-AUC, Brier; Precision@5/10, Recall@10, hit rate, NDCG@10, coverage; model contest; confusion matrix; training history |
+| TC-36a | Retrain | Model health → **Retrain models** | "Retraining…", then a toast with the seconds it took; a new training history row |
+| TC-36c | Product photos | Products → open one → Add photos (two) → star the second → remove the first | The shop shows the new cover on cards and both photos on the product page |
+| TC-36b | Auto win-back | Churn risk → tick *Send automatically* → Save → Rescore now | Toast confirms; customers who just became high risk get a code marked *by auto win-back* |
 | TC-37 | Customer page | Customers → open one | Profile, orders, risk badge + reasons, send code, code history |
 
 ### 3.3 Non-functional
@@ -106,14 +115,16 @@ Logins are in the [User Guide](user-guide.md#12-demo-accounts).
 |---|---|---|---|
 | TC-38 | AI off, shop still works | Stop the AI server; open the home page as a customer | "Popular right now": best sellers within ~3 s; no error page |
 | TC-39 | Passwords and tokens are safe | Look at MySQL `users`; open the browser's cookies | Only `$2a$10$` BCrypt hashes; `dw_token` is http-only (not readable from JavaScript) |
-| TC-40 | AI key required | `curl http://127.0.0.1:8002/predict-churn` without `X-API-Key` | 401 `{error, message, status}` |
+| TC-40 | AI calls must be signed | `curl http://127.0.0.1:8002/predict-churn` with no `X-Dewlane-Auth` header, or with an old one | 401 `{error, message, status}` |
+| TC-41 | Security headers | Open any page, look at the response headers | `Content-Security-Policy` (`default-src 'self'`), `X-Frame-Options: DENY`, `nosniff` |
 
 ## 4. Results
 
 | Suite | Date | Result |
 |---|---|---|
-| Java (`pnpm test:api`) | 24 Nov 2026 | ✅ 15 / 15 passed (BUILD SUCCESS) |
-| Python (`pnpm ml:test`) | 23 Nov 2026 | ✅ 50 / 50 passed |
+| Java (`pnpm test:api`) | 30 Nov 2026 | ✅ 21 / 21 passed (BUILD SUCCESS) |
+| Python (`pnpm ml:test`) | 29 Nov 2026 | ✅ 56 / 56 passed |
+| Smoke check (`pnpm smoke`) | 29 Nov 2026 | ✅ 27 / 27 passed |
 | End to end TC-01 … TC-40 | 24 Nov 2026 | ✅ 40 / 40 passed |
 
 ### 4.1 End-to-end rehearsal (24 Nov 2026)
@@ -163,7 +174,7 @@ stopped. Screenshots: [`docs/screenshots/`](screenshots/). Afterwards `pnpm db:r
 | TC-37 | Customer page | ✅ Pass | profile, orders, risk, code sent |
 | TC-38 | AI off, shop still works | ✅ Pass | "Popular right now" in 2647 ms |
 | TC-39 | Passwords and tokens are safe | ✅ Pass | 504/504 users have 60-char `$2a$10$` BCrypt hashes; `dw_token` and `dw_admin` are http-only |
-| TC-40 | AI key required | ✅ Pass | no key and wrong key → 401 "Missing or wrong X-API-Key header." |
+| TC-40 | AI calls must be signed | ✅ Pass | no signature, wrong key or an old one → 401 (re-checked 29 Nov after the switch to signed calls) |
 
 ### 4.2 Problems the rehearsal found (and fixed)
 

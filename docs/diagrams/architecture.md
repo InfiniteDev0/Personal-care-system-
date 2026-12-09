@@ -21,7 +21,7 @@ flowchart LR
     end
     B -- "HTTPS pages + form posts<br/>(cookies only, never the token)" --> W
     W -- "REST + JSON<br/>Authorization: Bearer JWT" --> J
-    J -- "REST + JSON<br/>X-API-Key" --> P
+    J -- "REST + JSON<br/>signed (HMAC)" --> P
     J -- "JPA / Hibernate" --> M
     J -- "Spring Data MongoDB" --> G
     P -- "read-only<br/>(pandas)" --> M
@@ -35,7 +35,7 @@ flowchart LR
 |---|---|---|
 | Browser → Next.js | pages, form posts (Server Actions) | http-only cookies `dw_token` (shop) and `dw_admin` (admin); `proxy.ts` redirects guests away from private pages |
 | Next.js → Java | `lib/api.ts`, **server side only** | `Authorization: Bearer <JWT>`; the browser never sees the API or the token |
-| Java → Python | `ml/MlClient`, the only class that calls it | `X-API-Key` header; 1 s / 2 s time limits for shop pages, then a fallback |
+| Java → Python | `ml/MlClient`, the only class that calls it | `X-Dewlane-Auth` HMAC signature (the key never travels); 1 s / 2 s time limits for shop pages, then a fallback |
 | Java → databases | Spring Data | app user `dewlane_app`, which can only reach the `dewlane` database |
 | Python → databases | pandas / pymongo | reads only; never writes shop data |
 

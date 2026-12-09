@@ -70,7 +70,8 @@ def evaluate(model: Recommender, answers: dict, users: list, methods=METHODS) ->
     rng = np.random.default_rng(SEED)
     results = {}
     for method in methods:
-        p5, p10, r10, hit = [], [], [], []
+        p5, p10, r10, hit, ndcg = [], [], [], [], []
+        seen = set()                                  # every product that made anyone's top 10
         for u in users:
             owned = model.owned.get(u, set())
             if method == "random":
@@ -84,8 +85,11 @@ def evaluate(model: Recommender, answers: dict, users: list, methods=METHODS) ->
             p10.append(ev.precision_at_k(recs, rel, 10))
             r10.append(ev.recall_at_k(recs, rel, 10))
             hit.append(float(bool(set(recs[:10]) & rel)))
+            ndcg.append(ev.ndcg_at_k(recs, rel, 10))
+            seen.update(recs[:10])
         results[method] = {"precision_at_5": ev.mean(p5), "precision_at_10": ev.mean(p10),
-                           "recall_at_10": ev.mean(r10), "hit_rate_at_10": ev.mean(hit)}
+                           "recall_at_10": ev.mean(r10), "hit_rate_at_10": ev.mean(hit),
+                           "ndcg_at_10": ev.mean(ndcg), "coverage": round(len(seen) / max(len(model.product_ids), 1), 4)}
     return results
 
 

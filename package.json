@@ -10,6 +10,8 @@
     "build:web": "pnpm --filter web build",
     "build:api": "cd apps/api && .\\mvnw.cmd -DskipTests package",
     "test:api": "cd apps/api && .\\mvnw.cmd test",
+    "smoke": "ml\\.venv\\Scripts\\python scripts\\smoke_check.py",
+    "photos:load": "ml\\.venv\\Scripts\\python database\\photos\\load_photos.py",
     "db:setup": "powershell -ExecutionPolicy Bypass -File database\\mysql\\setup.ps1",
     "db:reset": "powershell -ExecutionPolicy Bypass -File database\\mysql\\reset.ps1",
     "db:mongo": "mongosh --quiet --file database/mongodb/init.js && mongosh --quiet --file database/mongodb/seed.js",

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ExternalLink, Pencil } from "lucide-react";
 import { DeleteProduct, StockEditor } from "@/components/admin/AdminControls";
 import { PageHead } from "@/components/admin/PageHead";
+import { PhotoManager } from "@/components/admin/PhotoManager";
 import { ProductArt } from "@/components/shop/ProductArt";
 import { ApiError, api } from "@/lib/api";
 import { DEPARTMENTS, dateTime, kes, label } from "@/lib/format";
@@ -34,6 +35,7 @@ export default async function AdminProduct({ params, searchParams }: { params: P
       <div className="grid gap-6 xl:grid-cols-[260px_1fr]">
         <div className="aspect-[5/6] overflow-hidden rounded-2xl"><ProductArt category={p.category} subCategory={p.subCategory} name={p.name} image={p.images[0]} /></div>
         <div className="space-y-6">
+          <PhotoManager productId={p.id} images={p.images} />
           <section className="card overflow-x-auto">
             <h2 className="p-5 pb-0 font-semibold">Sizes & stock</h2>
             <table className="mt-3 w-full text-sm">

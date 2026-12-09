@@ -38,6 +38,8 @@ flowchart LR
         A7(["Filter at-risk customers<br/>and send retention codes"])
         A8(["Rescore churn now"])
         A9(["View model health:<br/>Accuracy, Precision, Recall,<br/>ROC-AUC, Precision@K"])
+        A10(["Retrain the models"])
+        A11(["Switch auto win-back on / off"])
     end
 
     Guest --- UC1 & UC2 & UC3 & UC4 & UC5
@@ -45,12 +47,14 @@ flowchart LR
     Customer -. "is a" .-> Guest
     UC3 -. "includes" .-> UC7
     UC10 -. "extends" .-> UC11
-    Admin --- A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8 & A9
+    Admin --- A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8 & A9 & A10 & A11
     A7 -. "includes" .-> A6
     UC6 --- AI
     UC7 --- AI
     A8 --- AI
+    A10 --- AI
     Clock --- A8
+    A8 -. "extends" .-> A11
 ```
 
 ## Use case list
@@ -79,4 +83,6 @@ flowchart LR
 | A6 | Churn risk list with reasons | Admin | admin | `/admin/churn` |
 | A7 | Send retention discount codes | Admin | admin | `/admin/churn`, customer page |
 | A8 | Rescore churn (button, or every 6 hours by the scheduler) | Admin, Scheduler + AI | admin | `/admin/churn` |
-| A9 | Model health | Admin | admin | `/admin/models` |
+| A9 | Model health (with the training history) | Admin | admin | `/admin/models` |
+| A10 | Retrain the models (runs in the background, ~15 s) | Admin + AI | admin | `/admin/models` |
+| A11 | Auto win-back: after each scoring run, a code for customers who just became high risk | Admin, Scheduler | admin | `/admin/churn` |

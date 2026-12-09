@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { ApiError, api } from "../api";
-import type { OfferRow, OrderStatus, ProductDetail, SendOffersResult } from "../types";
+import type { AutoWinback, OfferRow, OrderStatus, ProductDetail, SendOffersResult, TrainingStatus } from "../types";
 
 /** Admin actions. Every call uses the ADMIN cookie; Java checks the role again on its side. */
 
@@ -82,6 +82,44 @@ export async function deleteProduct(id: string): Promise<AdminResult> {
   redirect("/admin/products?deleted=1");
 }
 
+// ---- Product photos -------------------------------------------------------------------
+
+/** The Photos card's upload form (fields: productId, files[]). */
+export async function addPhotos(_prev: AdminResult | undefined, form: FormData): Promise<AdminResult> {
+  const id = String(form.get("productId") ?? "");
+  const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+  if (!files.length) return { ok: false, message: "Choose at least one photo" };
+  const out = new FormData();
+  files.forEach((f) => out.append("files", f, f.name));
+  try {
+    await api(`/admin/products/${id}/photos`, { method: "POST", form: out, as: "admin" });
+    refresh();
+    return { ok: true, message: files.length === 1 ? "Photo added" : `${files.length} photos added` };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function removePhoto(productId: string, url: string): Promise<AdminResult> {
+  try {
+    await api(`/admin/products/${productId}/photos`, { method: "DELETE", query: { url }, as: "admin" });
+    refresh();
+    return { ok: true, message: "Photo removed" };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function coverPhoto(productId: string, url: string): Promise<AdminResult> {
+  try {
+    await api(`/admin/products/${productId}/photos/cover`, { method: "PUT", query: { url }, as: "admin" });
+    refresh();
+    return { ok: true, message: "That photo is now the cover" };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 export async function setStock(productId: string, sku: string, stock: number): Promise<AdminResult> {
   try {
     await api(`/admin/products/${productId}/variants/${sku}/stock`, { method: "PUT", body: { stock }, as: "admin" });
@@ -110,6 +148,39 @@ export async function rescoreChurn(): Promise<AdminResult> {
     const r = await api<{ ok: boolean; message: string }>("/admin/churn/run", { method: "POST", as: "admin" });
     refresh();
     return { ok: r.ok, message: r.message };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** "Retrain models": the AI server starts training in the background; the button then polls trainingStatus(). */
+export async function startTraining(): Promise<TrainingStatus> {
+  try {
+    return await api<TrainingStatus>("/admin/models/train", { method: "POST", as: "admin" });
+  } catch (e) {
+    return { state: "failed", startedAt: null, seconds: null, error: fail(e).message };
+  }
+}
+
+export async function trainingStatus(): Promise<TrainingStatus> {
+  try {
+    const s = await api<TrainingStatus>("/admin/models/train", { as: "admin" });
+    if (s.state === "ready") refresh();
+    return s;
+  } catch (e) {
+    return { state: "failed", startedAt: null, seconds: null, error: fail(e).message };
+  }
+}
+
+/** Auto win-back on/off and its code (form fields: enabled, percentOff, validDays). */
+export async function saveAutoWinback(_prev: AdminResult | undefined, form: FormData): Promise<AdminResult> {
+  try {
+    const s = await api<AutoWinback>("/admin/offers/auto", {
+      method: "PUT", as: "admin",
+      body: { enabled: form.get("enabled") === "on", percentOff: Number(form.get("percentOff")), validDays: Number(form.get("validDays")) },
+    });
+    refresh();
+    return { ok: true, message: s.enabled ? `Auto win-back is on: ${s.percentOff}% off for ${s.validDays} days` : "Auto win-back is off" };
   } catch (e) {
     return fail(e);
   }

@@ -18,7 +18,7 @@ where its code lives. How to *use* the shop and admin is in the [User Guide](use
 ## 1. The system in one picture
 
 ```
-Browser ──► Next.js :3001 ──(JWT, server side)──► Spring Boot :8082 ──(X-API-Key)──► FastAPI :8002
+Browser ──► Next.js :3001 ──(JWT, server side)──► Spring Boot :8082 ──(signed)──► FastAPI :8002
   (pages, forms)   apps/web                        apps/api   │   │                    ml/
                                                               ▼   ▼                     │ reads
                                                           MySQL  MongoDB ◄──────────────┘
@@ -91,7 +91,7 @@ the Python scripts (`python-dotenv`). Never commit `.env`.
 | `MONGODB_URI`, `MONGODB_DATABASE` | Java, Python | `mongodb://localhost:27017`, `dewlane` |
 | `JWT_SECRET`, `JWT_EXPIRATION_MINUTES` | Java | signing key (Base64, ≥ 32 bytes), 1440 = 24 h |
 | `GEN_CUSTOMER_PASSWORD` | Python generator | the practice customers' shared password |
-| `ML_API_URL`, `ML_API_KEY` | Java, Python | `http://127.0.0.1:8002`; the shared secret for `X-API-Key` |
+| `ML_API_URL`, `ML_API_KEY` | Java, Python | `http://127.0.0.1:8002`; the shared secret that signs every call (`X-Dewlane-Auth`) |
 | `API_URL` (optional, web) | Next.js | where Java runs; default `http://127.0.0.1:8082` |
 
 ### 3.3 Build the databases and the models
@@ -103,7 +103,7 @@ pnpm db:setup         # creates database dewlane + user dewlane_app (asks for th
 # EITHER load the ready-made export (fastest, the exact data in the report):
 pnpm db:restore
 # OR build from scratch:
-pnpm db:reset         # 12 MySQL tables + 3 demo users
+pnpm db:reset         # 11 MySQL tables + 3 demo users
 pnpm db:mongo         # MongoDB validators, indexes, 26 products, reviews
 pnpm data:generate    # 500 customers, ~3,500 orders, ~65,000 clicks (about 1.5 min)
 
@@ -142,7 +142,7 @@ and comes back as a DTO.
 | `controller` | `AuthController`, `StoreController`, `UserController`, `CartController`, `WishlistController`, `OrderController`, `EventController`, `RecommendationController`, `HealthController` | REST endpoints for guests and customers. Thin: validate (`@Valid`), call one service, return a DTO |
 | `controller/admin` | `AdminDashboardController`, `AdminProductController`, `AdminOrderController`, `AdminCustomerController`, `AdminChurnController` | `/api/admin/**`, ADMIN role only |
 | `service` | `AuthService`, `CatalogService`, `CartService`, `CheckoutService`, `OrderWriter`, `StockService`, `Pricing`, `OrderService`, `ProfileService`, `WishlistService`, `ReviewService`, `ClickstreamService`, `DeviceService`, `RecommendationService`, `UserAgentParser`, `Ids` | business rules |
-| `service/admin` | `DashboardService`, `AdminProductService`, `AdminOrderService`, `AdminCustomerService`, `ChurnService`, `RetentionService`, `ModelHealthService` | admin rules, AI jobs |
+| `service/admin` | `DashboardService`, `AdminProductService`, `ProductPhotoService`, `AdminOrderService`, `AdminCustomerService`, `ChurnService`, `RetentionService`, `ModelHealthService` | admin rules, product photos, AI jobs |
 | `repository/jpa` | `UserRepository`, `OrderRepository`, `ChurnPredictionRepository`, `RetentionOfferRepository`, … (9) | MySQL via Spring Data JPA (derived queries + JPQL) |
 | `repository/mongo` | `ProductRepository`, `CategoryRepository`, `ReviewRepository`, `ClickstreamRepository` | MongoDB via Spring Data MongoDB |
 | `model/entity` | `User`, `Order`, `OrderItem`, `Payment`, `CartItem`, `WishlistItem`, `UserDevice`, `ChurnPrediction`, `RetentionOffer` + enums | MySQL rows (`ddl-auto=validate`: the SQL script owns the tables) |
@@ -251,8 +251,10 @@ the seed and sizes; `db.py` refuses any database not named `dewlane`. Same seed 
 
 ### 6.3 FastAPI (`ml/api`)
 `main.py` (endpoints), `schemas.py` (Pydantic request/response models), `store.py` (models in memory, scores
-everyone at start-up, ~16 s), `security.py` (`X-API-Key` check). Endpoints: `GET /health`,
-`POST /predict-churn`, `POST /get-recommendations`, `GET /similar-items`, `GET /model-metrics`, `POST /refresh`.
+everyone at start-up, ~16 s), `security.py` (checks the `X-Dewlane-Auth` signature; `MlSignature.java` makes it,
+so change both together), `training.py` (retrain on a worker thread). Endpoints: `GET /health`,
+`POST /predict-churn`, `POST /get-recommendations`, `GET /similar-items`, `GET /model-metrics`, `POST /refresh`,
+`POST /train`, `GET /train/status`.
 It starts even without trained models (`/health` explains; the others answer 503).
 
 **Changing a model:** edit `src/…`, run `pnpm ml:test`, `pnpm ml:train`, compare `models/metrics.json` with
@@ -262,9 +264,9 @@ the committed one, then restart `pnpm dev:ml`. Update `docs/algorithm-rationale.
 
 ## 7. Module: the databases (`database`)
 
-- **MySQL** (12 tables): `users`, `user_devices`, `wishlist_items`, `cart_items`, `orders`, `order_items`,
-  `payments`, `churn_predictions`, `retention_offers`, `model_metrics`, `contact_messages`,
-  `newsletter_subscribers`. Defined in `mysql/schema.sql` with foreign keys and CHECK constraints.
+- **MySQL** (11 tables): `users`, `user_devices`, `wishlist_items`, `cart_items`, `orders`, `order_items`,
+  `payments`, `churn_predictions`, `retention_offers`, `model_metrics`, `auto_winback` (one settings row).
+  Defined in `mysql/schema.sql` with foreign keys and CHECK constraints.
   To change a table without losing data, put an `ALTER` in `mysql/migrations/` and run `mysql/migrate.ps1`,
   then also update `schema.sql` and the JPA entity.
 - **MongoDB** (4 collections): `categories`, `products`, `reviews`, `clickstream_events`, each with a

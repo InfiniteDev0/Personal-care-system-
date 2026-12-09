@@ -35,3 +35,18 @@ Thumbs.db
 
 # Word lock files
 ~$*
+
+# Personal notes and local tool folders stay on this computer: only the READMEs and docs/ are shared
+/*.md
+!/README.md
+apps/web/*.md
+.*/
+!.github/
+!.mvn/
+
+# Photos waiting to be loaded with pnpm photos:load
+database/photos/inbox/
+
+# Files made for handing in (pnpm bundle)
+submission/
+submission.zip

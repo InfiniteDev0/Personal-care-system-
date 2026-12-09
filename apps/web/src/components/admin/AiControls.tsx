@@ -1,15 +1,15 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Gift, Loader2, RefreshCw, X } from "lucide-react";
+import { Gift, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
-import { cancelOffer, rescoreChurn, sendOffers } from "@/lib/actions/admin";
+import { cancelOffer, rescoreChurn, saveAutoWinback, sendOffers, startTraining, trainingStatus } from "@/lib/actions/admin";
 import { kes, shortDate } from "@/lib/format";
-import type { ChurnRow } from "@/lib/types";
+import type { AutoWinback, ChurnRow } from "@/lib/types";
 import { RiskBadge } from "./Risk";
 
-/** The admin's AI buttons: rescore, pick at-risk customers and send them a code, cancel a code. */
+/** The admin's AI buttons: rescore, retrain, pick at-risk customers and send them a code, cancel a code, auto win-back. */
 
 export function RescoreButton({ label = "Rescore now" }: { label?: string }) {
   const [pending, start] = useTransition();
@@ -22,6 +22,73 @@ export function RescoreButton({ label = "Rescore now" }: { label?: string }) {
       {pending ? <Loader2 className="animate-spin" width={15} height={15} /> : <RefreshCw width={15} height={15} />}
       {pending ? "Scoring every customer…" : label}
     </button>
+  );
+}
+
+/**
+ * "Retrain models": the AI server retrains both models in the background (about 15 s) while the
+ * old ones keep answering. We ask how it's going every 3 s and reload the page when it's ready.
+ */
+export function RetrainButton({ disabled }: { disabled?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const poll = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(poll.current), []);
+
+  const follow = async () => {
+    const s = await trainingStatus();
+    if (s.state === "training") {
+      poll.current = setTimeout(follow, 3000);
+      return;
+    }
+    setBusy(false);
+    if (s.state === "ready") toast.success(`Retrained in ${s.seconds ?? "?"} s. The scores below are the new models'.`);
+    else toast.error(s.error ?? "Retraining failed.");
+  };
+
+  return (
+    <button type="button" className="btn-soft" disabled={disabled || busy}
+      onClick={async () => {
+        if (!confirm("Retrain both models on today's data? The shop keeps using the current ones until it's done.")) return;
+        setBusy(true);
+        const s = await startTraining();
+        if (s.state === "failed") {
+          setBusy(false);
+          toast.error(s.error ?? "Couldn't start retraining.");
+        } else {
+          poll.current = setTimeout(follow, 3000);
+        }
+      }}>
+      {busy ? <Loader2 className="animate-spin" width={15} height={15} /> : <Sparkles width={15} height={15} />}
+      {busy ? "Retraining…" : "Retrain models"}
+    </button>
+  );
+}
+
+/** Auto win-back: switch it on and choose the code it sends to customers who just became high risk. */
+export function AutoWinbackForm({ settings }: { settings: AutoWinback }) {
+  const [state, action, pending] = useActionState(saveAutoWinback, undefined);
+  useEffect(() => {
+    if (state) (state.ok ? toast.success : toast.error)(state.message);
+  }, [state]);
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3 text-sm">
+      <label className="flex h-10 items-center gap-2 rounded-full bg-[#f6f4ef] px-4">
+        <input type="checkbox" name="enabled" defaultChecked={settings.enabled} className="size-4 accent-[#2f4a3a]" /> Send automatically
+      </label>
+      <div>
+        <label htmlFor="autoPercent" className="field-label">Discount</label>
+        <select id="autoPercent" name="percentOff" defaultValue={settings.percentOff} className="field">
+          {[10, 15, 20, 25, 30].map((p) => <option key={p} value={p}>{p}% off</option>)}
+        </select>
+      </div>
+      <div>
+        <label htmlFor="autoDays" className="field-label">Valid for</label>
+        <select id="autoDays" name="validDays" defaultValue={settings.validDays} className="field">
+          {[7, 14, 30].map((d) => <option key={d} value={d}>{d} days</option>)}
+        </select>
+      </div>
+      <button type="submit" className="btn-primary" disabled={pending}>{pending ? "Saving…" : "Save"}</button>
+    </form>
   );
 }
 

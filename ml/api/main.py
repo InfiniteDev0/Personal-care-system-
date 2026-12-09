@@ -4,11 +4,15 @@ The smart waiter's service hatch (FastAPI) -> http://127.0.0.1:8002   docs: /doc
     pnpm dev:ml      (or: cd ml; .venv\\Scripts\\python -m uvicorn api.main:app --port 8002)
 
   GET  /health                 is the server up, which models are loaded       (open)
-  POST /predict-churn          churn probability + HIGH/MEDIUM/LOW + reasons   (X-API-Key)
-  POST /get-recommendations    "Recommended For You" for one customer          (X-API-Key)
-  GET  /similar-items          "You may also like" for one product             (X-API-Key)
-  GET  /model-metrics          the scorecards from training                    (X-API-Key)
-  POST /refresh                reload the models and rescore everyone          (X-API-Key)
+  POST /predict-churn          churn probability + HIGH/MEDIUM/LOW + reasons   (signed)
+  POST /get-recommendations    "Recommended For You" for one customer          (signed)
+  GET  /similar-items          "You may also like" for one product             (signed)
+  GET  /model-metrics          the scorecards from training                    (signed)
+  POST /refresh                reload the models and rescore everyone          (signed)
+  POST /train                  retrain both models on a worker thread          (signed)
+  GET  /train/status           idle, training, ready or failed                 (signed)
+
+"Signed" = the X-Dewlane-Auth header made with ML_API_KEY (see api/security.py).
 
 Errors look like the Java API's: { "error", "message", "status" }.
 """
@@ -17,14 +21,15 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from http import HTTPStatus
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .schemas import (ChurnRequest, ChurnResponse, Health, RecommendationRequest, RecommendationResponse,
-                      SimilarResponse)
-from .security import require_api_key
+                      SimilarResponse, TrainingStatus)
+from .security import require_signature
 from .store import store
+from .training import job
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(name)s  %(message)s")
 
@@ -39,7 +44,8 @@ app = FastAPI(
     title="Dewlane ML Service",
     version="1.0.0",
     description="Churn prediction and product recommendations for the Dewlane personal care shop. "
-                "Click **Authorize** and paste the `ML_API_KEY` from `.env` to try the endpoints.",
+                "Every endpoint but /health needs the X-Dewlane-Auth signature that the Java API makes with "
+                "`ML_API_KEY` (see api/security.py), so this page shows the shapes rather than taking calls.",
     lifespan=lifespan,
 )
 
@@ -49,7 +55,7 @@ def require_models() -> None:
         raise HTTPException(503, f"The AI models are not loaded: {store.problem}")
 
 
-keyed = [Depends(require_api_key), Depends(require_models)]
+keyed = [Depends(require_signature), Depends(require_models)]
 
 
 # ---- errors in the same shape as the Java API ----------------------------------------------
@@ -133,8 +139,22 @@ def model_metrics():
     }
 
 
-@app.post("/refresh", response_model=Health, dependencies=[Depends(require_api_key)], tags=["status"])
+@app.post("/refresh", response_model=Health, dependencies=[Depends(require_signature)], tags=["status"])
 def refresh():
     """Reload the .pkl files and rescore every customer (after `pnpm ml:train`, or new orders)."""
     store.load()
     return health()
+
+
+@app.post("/train", response_model=TrainingStatus, status_code=202, dependencies=[Depends(require_signature)],
+          tags=["status"])
+def start_training(response: Response):
+    """Retrain both models on today's data (about a minute). 409 when a run is already going."""
+    if not job.begin():
+        response.status_code = 409
+    return job.snapshot()
+
+
+@app.get("/train/status", response_model=TrainingStatus, dependencies=[Depends(require_signature)], tags=["status"])
+def training_status():
+    return job.snapshot()

@@ -51,6 +51,7 @@ public class AdminProductService {
     private final CartItemRepository cart;
     private final WishlistItemRepository wishlist;
     private final MongoTemplate mongo;
+    private final ProductPhotoService photos;
 
     public PageResponse<ProductSummary> list(String q, String category, String status, Integer page, Integer size) {
         List<Criteria> rules = new ArrayList<>();
@@ -96,13 +97,14 @@ public class AdminProductService {
         return ProductDetail.from(products.save(p));
     }
 
-    /** Deletes the product plus its reviews, bag rows and wishlist rows. Past receipts keep their snapshot. */
+    /** Deletes the product plus its reviews, bag rows, wishlist rows and photo files. Past receipts keep their snapshot. */
     public void delete(String id) {
         Product p = require(id);
         reviews.deleteByProduct(new ObjectId(p.getId()));
         cart.deleteByProductId(p.getId());
         wishlist.deleteByProductId(p.getId());
         products.delete(p);
+        photos.deleteAll(p);
     }
 
     public ProductDetail setStock(String id, String sku, int stock) {

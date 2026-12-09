@@ -18,8 +18,7 @@ erDiagram
     retention_offers  |o--o{ orders           : "redeemed in"
     orders ||--|{ order_items : "contains"
     orders ||--o{ payments    : "paid by"
-    users |o--o{ contact_messages       : "writes"
-    users |o--o{ newsletter_subscribers : "joins"
+    users |o--o| auto_winback : "switches (admin)"
 
     users {
         BIGINT id PK
@@ -125,20 +124,14 @@ erDiagram
         VARCHAR model_version
         VARCHAR metric
         DECIMAL value
-        DATETIME recorded_at
+        DATETIME recorded_at "one per training run"
     }
-    contact_messages {
-        BIGINT id PK
-        BIGINT user_id FK
-        VARCHAR email
-        ENUM topic
-        VARCHAR message
-        ENUM status "NEW | READ"
-    }
-    newsletter_subscribers {
-        BIGINT id PK
-        VARCHAR email UK
-        BIGINT user_id FK
+    auto_winback {
+        TINYINT id PK "always 1"
+        BOOLEAN enabled
+        TINYINT percent_off "5-50"
+        TINYINT valid_days "1-60"
+        BIGINT updated_by FK "admin"
     }
 ```
 

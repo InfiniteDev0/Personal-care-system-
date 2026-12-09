@@ -18,7 +18,7 @@ Python 3.14 in `ml/.venv`. Phase 5: the **practice-guest generator**. Phase 6: t
 | `pnpm ml:notebook` | the four lesson notebooks in JupyterLab (or open them in VS Code) |
 
 `.env` needs `GEN_CUSTOMER_PASSWORD` (the shared password of every practice customer) and `ML_API_KEY`
-(any long random string; the Java API sends it as `X-API-Key`).
+(any long random string; the Java API signs every call with it and never sends the key itself).
 
 The `.pkl` files are git-ignored (rebuild with `pnpm ml:train`); `metrics.json` is committed.
 After retraining, restart the server or call `POST /refresh`. Order of a fresh setup:
@@ -35,7 +35,7 @@ After retraining, restart the server or call `POST /refresh`. Order of a fresh s
 | `src/recommender.py` | popularity, collaborative, content, profile, and the hybrid blend + shop rules |
 | `src/train_recommender.py` | blend chosen on a practice test, then the time-based exam, then save |
 | `src/train.py` | `pnpm ml:train`: both models + MySQL `model_metrics` |
-| `api/main.py` | the endpoints; `schemas.py` (Pydantic), `store.py` (models in memory), `security.py` (API key) |
+| `api/main.py` | the endpoints; `schemas.py` (Pydantic), `store.py` (models in memory), `security.py` (request signatures), `training.py` (retrain in the background) |
 | `notebooks/` | 01 explore · 02 features · 03 churn model · 04 recommender (`build_notebooks.py` rebuilds them) |
 
 ### Current scores (seed 42, trained 23 Nov 2026)
@@ -52,7 +52,9 @@ Why these models won, with every number: [`docs/algorithm-rationale.md`](../docs
 
 ### The API
 
-Every endpoint except `/health` needs `X-API-Key: <ML_API_KEY>`. Errors use the Java API's shape:
+Every endpoint except `/health` needs the `X-Dewlane-Auth` signature (HMAC-SHA256 made with `ML_API_KEY`; the key itself is never sent):
+`X-Dewlane-Auth: t=<unix seconds>,v1=<hex>` over `"<t>.<METHOD>.<path>?<query>.<sha256 of the body>"`.
+An edited request stops matching and an old one is refused after 5 minutes. Errors use the Java API's shape:
 `{ "error", "message", "status" }`. If the models are not trained yet the server still starts; `/health`
 says why and the AI endpoints answer 503.
 
@@ -64,6 +66,8 @@ says why and the AI endpoints answer 503.
 | `GET /similar-items` | `?product_id=6760d1000000000000000104&k=8` | similar products in stock |
 | `GET /model-metrics` | | the full churn + recommender scorecards (`metrics.json`) plus `test` = the chosen model's hidden-test scores |
 | `POST /refresh` | | reload the models, rescore everyone |
+| `POST /train` | | retrain both models in the background (202; 409 while one is running) |
+| `GET /train/status` | | `idle`, `training`, `ready` (with how many seconds it took) or `failed` (with the error) |
 
 ### Who calls it (Phase 7)
 Only the Java API (`apps/api`, `ml/MlClient`). It rescores everyone into MySQL `churn_predictions` every 6 hours

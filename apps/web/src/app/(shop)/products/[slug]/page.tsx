@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check, Droplets, Sparkles } from "lucide-react";
-import { ProductArt } from "@/components/shop/ProductArt";
+import { PhotoGallery } from "@/components/shop/PhotoGallery";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { ReviewForm } from "@/components/shop/ReviewForm";
 import { AddToBag, TrackView, WishlistButton } from "@/components/shop/ShopButtons";
@@ -81,7 +81,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <div className="relative aspect-[5/6] overflow-hidden rounded-[2rem]">
-            <ProductArt category={p.category} subCategory={p.subCategory} name={p.name} image={p.images[0]} />
+            <PhotoGallery images={p.images} category={p.category} subCategory={p.subCategory} name={p.name} />
             <div className="absolute top-4 left-4 flex gap-2">
               {p.isNew && <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-sage-deep">New</span>}
               {p.isBestSeller && <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-[#7a4a37]">Best seller</span>}

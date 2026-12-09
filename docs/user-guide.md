@@ -170,7 +170,11 @@ The store at a glance:
 - **New product:** name, department, type, description, tagline, ingredients, who it suits, flags and one or
   more **sizes** (label, price, stock; the SKU is made for you, e.g. `DW-SKN-103-30ML`).
   New products start as **Draft** (hidden from the shop). Set the status to **Live** to sell it.
-- **Edit** changes prices, details or sizes. **Delete** removes the product with its reviews.
+- **Edit** changes prices, details or sizes. **Delete** removes the product with its reviews and photos.
+- **Photos** (on a product's page): **Add photos** uploads several at once (JPG, PNG or WebP, up to 8 per
+  product); the star makes a photo the **cover**, the one shown on product cards; the bin removes it. Without a
+  photo the shop shows the product's illustration. To add many at once, see `database/photos/README.md`
+  (`pnpm photos:load`).
 - Statuses: **Draft** (hidden) · **Live** (on sale) · **Sold out** (visible, can't be bought) · **Discontinued** (hidden).
 
 ### 3.3 Inventory
@@ -199,6 +203,10 @@ The AI estimates, for every customer, the chance they will **not order in the ne
    a waiting code.
 5. **Rescore now** asks the AI to score everyone again (a few seconds). Dewlane also does this by itself
    every 6 hours. If the AI server is off, you get a clear message and the last scores stay on screen.
+6. **Auto win-back** (above the latest codes): tick *Send automatically*, choose the discount and how long it
+   lasts, and click **Save**. From then on, each scoring run sends a code to every customer who has *just*
+   moved into high risk. Customers who stay high risk aren't sent another one; that choice stays yours.
+   Those codes say *by auto win-back* in the list.
 
 ![Churn risk: reasons per customer, ticks and the send bar](screenshots/admin-10-churn-risk.png)
 
@@ -207,8 +215,13 @@ How good the two AI models are, with the numbers the project brief asks for:
 - **Churn model:** Accuracy, Precision, Recall, F1 and ROC-AUC on customers it never saw; the contest
   against a simple rule and a Random Forest; the confusion matrix; whether "High risk" really churns more;
   the signals it relies on most.
-- **Recommender:** Precision@5, Precision@10, Recall@10 and hit rate compared with simpler methods, the blend
-  of methods, and results for brand-new customers.
+- **Churn model** also shows **PR-AUC** (is the top of the list really leavers?) and the **Brier score** (do the
+  risk percentages match what happened? lower is better).
+- **Recommender:** Precision@5, Precision@10, Recall@10, hit rate, **NDCG@10** (real buys near the top count more)
+  and **shelf coverage**, compared with simpler methods, the blend of methods, and results for brand-new customers.
+- **Training history:** one row per training run, so you can see whether a retrain made things better or worse.
+- **Retrain models** (top right) retrains both models on everything the shop knows today. It takes about
+  15 seconds; the shop keeps using the current models until it's done, then the page shows the new scores.
 - **Retention codes:** how many were sent, used and expired, and sales that used a code.
 - The AI server's status. If it is off, the page shows the scores saved at the last training.
 
