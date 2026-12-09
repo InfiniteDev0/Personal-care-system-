@@ -1,6 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Leaf, Rabbit, Smartphone, Truck } from "lucide-react";
-import { ProductArt } from "@/components/shop/ProductArt";
 import { ProductCard, ProductGrid } from "@/components/shop/ProductCard";
 import { OfferBanner } from "@/components/shop/OfferBanner";
 import { TrackView } from "@/components/shop/ShopButtons";
@@ -10,6 +10,19 @@ import { label, SKIN_TYPES } from "@/lib/format";
 import { getUser } from "@/lib/session";
 import { savedIds } from "@/lib/shop-data";
 import type { Category, MyOffer, Page, ProductSummary, Recommendations } from "@/lib/types";
+
+// Hero collage (files in public/hero): two columns, the left one dropped a little for a staggered look.
+// `focus` keeps the product in frame when the photo is cropped to the tile.
+const HERO_COLUMNS = [
+  [
+    { src: "/hero/serum-in-hand.png", alt: "A woman holding a firming serum dropper bottle", focus: "40% 45%" },
+    { src: "/hero/eye-cream.png", alt: "An open green jar of eye cream on a creamy swatch", focus: "50% 45%" },
+  ],
+  [
+    { src: "/hero/oat-cream.png", alt: "An open jar of oat cream with a swatch on the back of a hand", focus: "50% 45%" },
+    { src: "/hero/sleeping-mask.png", alt: "A mint sleeping mask jar on white cream swirls", focus: "50% 50%" },
+  ],
+];
 
 export default async function Home() {
   const user = await getUser("shop");
@@ -47,18 +60,16 @@ export default async function Home() {
           </div>
         </div>
         <div className="relative mx-auto grid w-full max-w-md grid-cols-2 gap-4">
-          <div className="mt-10 aspect-[5/6] overflow-hidden rounded-[2rem] shadow-sm">
-            <ProductArt category="skincare" subCategory="serums" name="Clarity Serum" />
-          </div>
-          <div className="aspect-[5/6] overflow-hidden rounded-[2rem] shadow-sm">
-            <ProductArt category="body-bath" subCategory="moisturisers" name="Body Butter" />
-          </div>
-          <div className="-mt-6 aspect-[5/6] overflow-hidden rounded-[2rem] shadow-sm">
-            <ProductArt category="haircare" subCategory="shampoo" name="Repair Shampoo" />
-          </div>
-          <div className="-mt-16 aspect-[5/6] overflow-hidden rounded-[2rem] shadow-sm">
-            <ProductArt category="fragrance" subCategory="eau-de-parfum" name="Sandalwood Dusk" />
-          </div>
+          {HERO_COLUMNS.map((column, c) => (
+            <div key={c} className={`flex flex-col gap-4 ${c === 0 ? "pt-10" : ""}`}>
+              {column.map((p, r) => (
+                <div key={p.src} className="relative aspect-[5/6] overflow-hidden rounded-[2rem] bg-cream shadow-sm">
+                  <Image src={p.src} alt={p.alt} fill priority={r === 0} sizes="(min-width: 768px) 220px, 45vw"
+                    className="object-cover" style={{ objectPosition: p.focus }} />
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       </section>
 
