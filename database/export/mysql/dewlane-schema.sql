@@ -16,6 +16,29 @@
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
 --
+-- Table structure for table `auto_winback`
+--
+
+DROP TABLE IF EXISTS `auto_winback`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `auto_winback` (
+  `id` tinyint unsigned NOT NULL DEFAULT '1',
+  `enabled` tinyint(1) NOT NULL DEFAULT '0',
+  `percent_off` tinyint unsigned NOT NULL DEFAULT '15',
+  `valid_days` tinyint unsigned NOT NULL DEFAULT '14',
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  KEY `fk_winback_admin` (`updated_by`),
+  CONSTRAINT `fk_winback_admin` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `ck_winback_days` CHECK ((`valid_days` between 1 and 60)),
+  CONSTRAINT `ck_winback_percent` CHECK ((`percent_off` between 5 and 50)),
+  CONSTRAINT `ck_winback_single` CHECK ((`id` = 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Automatic retention codes for newly high-risk customers';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `cart_items`
 --
 
@@ -35,7 +58,7 @@ CREATE TABLE `cart_items` (
   KEY `ix_cart_product` (`product_id`),
   CONSTRAINT `fk_cart_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `ck_cart_qty` CHECK ((`quantity` between 1 and 20))
-) ENGINE=InnoDB AUTO_INCREMENT=142 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Shopping bag contents';
+) ENGINE=InnoDB AUTO_INCREMENT=146 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Shopping bag contents';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -59,32 +82,7 @@ CREATE TABLE `churn_predictions` (
   KEY `ix_churn_time` (`predicted_at`),
   CONSTRAINT `fk_churn_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `ck_churn_prob` CHECK ((`probability` between 0 and 1))
-) ENGINE=InnoDB AUTO_INCREMENT=1360 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Churn model results per customer';
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `contact_messages`
---
-
-DROP TABLE IF EXISTS `contact_messages`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `contact_messages` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint unsigned DEFAULT NULL COMMENT 'Set when the sender was logged in',
-  `name` varchar(120) NOT NULL,
-  `email` varchar(255) NOT NULL,
-  `topic` enum('ORDER','RETURNS','PRODUCT','ACCOUNT','OTHER') NOT NULL DEFAULT 'OTHER',
-  `order_number` varchar(32) DEFAULT NULL,
-  `message` varchar(2000) NOT NULL,
-  `status` enum('NEW','READ') NOT NULL DEFAULT 'NEW',
-  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  `read_at` datetime(3) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `ix_contact_status_time` (`status`,`created_at`),
-  KEY `fk_contact_user` (`user_id`),
-  CONSTRAINT `fk_contact_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Contact form messages for the admin';
+) ENGINE=InnoDB AUTO_INCREMENT=2284 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Churn model results per customer';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -104,26 +102,7 @@ CREATE TABLE `model_metrics` (
   PRIMARY KEY (`id`),
   KEY `ix_metrics_model_version_metric` (`model_name`,`model_version`,`metric`,`recorded_at`),
   KEY `ix_metrics_model_time` (`model_name`,`recorded_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI model evaluation scores';
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `newsletter_subscribers`
---
-
-DROP TABLE IF EXISTS `newsletter_subscribers`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `newsletter_subscribers` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `email` varchar(255) NOT NULL,
-  `user_id` bigint unsigned DEFAULT NULL,
-  `subscribed_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_newsletter_email` (`email`),
-  KEY `fk_newsletter_user` (`user_id`),
-  CONSTRAINT `fk_newsletter_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Newsletter sign-ups';
+) ENGINE=InnoDB AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI model evaluation scores';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -152,7 +131,7 @@ CREATE TABLE `order_items` (
   CONSTRAINT `fk_items_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
   CONSTRAINT `ck_items_price` CHECK ((`unit_price` >= 0)),
   CONSTRAINT `ck_items_qty` CHECK ((`quantity` >= 1))
-) ENGINE=InnoDB AUTO_INCREMENT=5509 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Lines on each receipt (price snapshot)';
+) ENGINE=InnoDB AUTO_INCREMENT=5511 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Lines on each receipt (price snapshot)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -190,7 +169,7 @@ CREATE TABLE `orders` (
   CONSTRAINT `fk_orders_offer` FOREIGN KEY (`retention_offer_id`) REFERENCES `retention_offers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_orders_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `ck_orders_money` CHECK (((`subtotal` >= 0) and (`discount_amount` >= 0) and (`shipping_fee` >= 0) and (`total` >= 0)))
-) ENGINE=InnoDB AUTO_INCREMENT=3584 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Checkouts (the receipts)';
+) ENGINE=InnoDB AUTO_INCREMENT=3586 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Checkouts (the receipts)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -218,7 +197,7 @@ CREATE TABLE `payments` (
   KEY `ix_payments_status` (`status`),
   CONSTRAINT `fk_payments_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
   CONSTRAINT `ck_payments_amount` CHECK ((`amount` >= 0))
-) ENGINE=InnoDB AUTO_INCREMENT=3584 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Simulated payment transactions';
+) ENGINE=InnoDB AUTO_INCREMENT=3586 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Simulated payment transactions';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -250,7 +229,7 @@ CREATE TABLE `retention_offers` (
   CONSTRAINT `fk_offers_prediction` FOREIGN KEY (`churn_prediction_id`) REFERENCES `churn_predictions` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_offers_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `ck_offers_percent` CHECK ((`percent_off` between 1 and 90))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Retention discounts for at-risk customers';
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Retention discounts for at-risk customers';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -272,7 +251,7 @@ CREATE TABLE `user_devices` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_devices_user_device` (`user_id`,`device_id`),
   CONSTRAINT `fk_devices_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=802 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Devices each customer has used';
+) ENGINE=InnoDB AUTO_INCREMENT=817 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Devices each customer has used';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -308,7 +287,7 @@ CREATE TABLE `users` (
   KEY `ix_users_last_login` (`last_login_at`),
   CONSTRAINT `ck_users_concerns_json` CHECK (((`concerns` is null) or (json_type(`concerns`) = _utf8mb4'ARRAY'))),
   CONSTRAINT `ck_users_pref_json` CHECK (((`preferred_categories` is null) or (json_type(`preferred_categories`) = _utf8mb4'ARRAY')))
-) ENGINE=InnoDB AUTO_INCREMENT=1502 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Customer and admin accounts';
+) ENGINE=InnoDB AUTO_INCREMENT=1504 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Customer and admin accounts';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
